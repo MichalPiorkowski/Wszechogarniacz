@@ -30,6 +30,7 @@ const missing = p => Number(p.qty) < Number(p.target);
 const round = n => Math.round(n * 1000) / 1000;
 
 function changeProduct(p, patch) {
+  p = stock.find(x => x.id === p.id) ?? p; // synchronizacja mogła podmienić obiekt
   Object.assign(p, patch, { updated_at: new Date().toISOString(), dirty: true });
   persistStock(); render(); sync();
 }

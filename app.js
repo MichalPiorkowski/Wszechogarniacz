@@ -99,6 +99,7 @@ function drawPicker() {
 }
 
 function change(task, patch) {
+  task = tasks.find(x => x.id === task.id) ?? task; // synchronizacja mogła podmienić obiekt
   Object.assign(task, patch, { updated_at: new Date().toISOString(), dirty: true });
   persist(); render(); sync();
 }

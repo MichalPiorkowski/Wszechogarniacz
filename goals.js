@@ -37,6 +37,7 @@ const isDue = g => { const n = nextCheck(g); return n !== null && n <= plus(0); 
 const shortDate = d => parse(d).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
 
 function changeGoal(g, patch) {
+  g = goals.find(x => x.id === g.id) ?? g; // synchronizacja mogła podmienić obiekt
   Object.assign(g, patch, { updated_at: new Date().toISOString(), dirty: true });
   persistGoals(); render(); sync();
 }
@@ -88,7 +89,8 @@ function drawLog() {
     const li = el('li', {});
     li.append(el('span', { textContent: e.title || 'bez tytułu' }), el('small', { textContent: shortDate(e.date) }),
       el('button', { type: 'button', textContent: '✕', ariaLabel: 'Usuń wpis', onclick: () => {
-        changeGoal(g, { progress: g.progress.filter(x => x.id !== e.id) }); drawLog();
+        const now = goals.find(x => x.id === loggingId);
+        changeGoal(now, { progress: now.progress.filter(x => x.id !== e.id) }); drawLog();
       } }));
     return li;
   }));
