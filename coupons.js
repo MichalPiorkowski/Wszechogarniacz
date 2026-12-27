@@ -1,12 +1,18 @@
 // Kupony: rabaty i vouchery do wykorzystania, z kodem i terminem ważności.
 // Korzysta z funkcji z app.js i stock.js, wywoływanych dopiero po ich załadowaniu.
 const COUPON_TABS = { active: 'Do wykorzystania', used: 'Wykorzystane', expired: 'Po terminie' };
-const COUPON_SOON = 3; // ile dni przed końcem ważności ostrzegać
+const COUPON_SOON = 7; // ile dni przed końcem ważności ostrzegać
 let coupons, couponTab = 'active', editingCoupon = null;
 
 const persistCoupons = () => save('wsz.coupons', coupons);
 const couponState = c => c.used ? 'used' : c.valid_until && c.valid_until < plus(0) ? 'expired' : 'active';
 const endsSoon = c => couponState(c) === 'active' && Boolean(c.valid_until) && c.valid_until <= plus(COUPON_SOON);
+
+// round, bo przy zmianie czasu doba ma 23 lub 25 godzin
+function couponDaysLeft(c) {
+  const days = Math.round((parse(c.valid_until) - parse(plus(0))) / 864e5);
+  return days === 0 ? 'Ostatni dzień!' : days === 1 ? 'Został 1 dzień' : `${days < 5 ? 'Zostały' : 'Zostało'} ${days} dni`;
+}
 
 function couponsTile() {
   const active = coupons.filter(c => !c.deleted && couponState(c) === 'active');
@@ -49,6 +55,7 @@ function renderCoupons() {
   document.querySelector('#coupon-list').replaceChildren(...visible.map(c => {
     const li = el('li', { className: endsSoon(c) ? 'soon' : couponTab === 'active' ? '' : 'finished' });
     const name = el('button', { type: 'button', className: 'name', onclick: () => openCoupon(c) });
+    if (endsSoon(c)) name.append(el('b', { className: 'badge', textContent: `⏰ ${couponDaysLeft(c)}` }));
     name.append(el('span', { textContent: c.title }), el('small', { textContent: [c.shop, couponDate(c)].filter(Boolean).join(' · ') }));
     if (c.note) name.append(el('small', { textContent: c.note }));
     li.append(name);

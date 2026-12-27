@@ -176,3 +176,4 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #special-done .finished{opacity:.55}
 #special-done summary{cursor:pointer}
 #special-empty{opacity:.7;text-align:center}
+#coupon-list .badge{background:#b3261e;color:#fff;border-radius:6px;padding:2px 8px;font-size:.75rem}
