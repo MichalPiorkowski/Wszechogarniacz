@@ -19,8 +19,7 @@ function specialsTile() {
   const open = openSpecials();
   const urgent = open.filter(specialUrgent).length;
   if (urgent) return { text: `${urgent} ${plural(urgent, 'wydatek', 'wydatki', 'wydatków')} w ciągu 30 dni`, alert: true };
-  const sum = total(open.map(monthly));
-  return { text: sum ? `Odkładaj ${money(sum)} / mies.` : open.length ? 'Wszystko odłożone' : 'Brak wydatków' };
+  return { text: '' }; // bez kwot na ekranie glownym
 }
 
 function changeSpecial(s, patch) {

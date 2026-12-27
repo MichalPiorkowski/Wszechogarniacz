@@ -44,8 +44,7 @@ function commitBudget() { persistBudgetCategories(); persistBudgetEntries(); per
 function budgetTile() {
   const m = thisMonth(), soon = unpaid(m).filter(c => dueDate(c, m) <= plus(3)).length;
   if (soon) return { text: `${soon} ${plural(soon, 'płatność', 'płatności', 'płatności')} do zrobienia`, alert: true };
-  const t = budgetTotals(m);
-  return { text: t.expensePlan ? `Wydano ${money(t.expense)} z ${money(t.expensePlan)}` : `Wydano ${money(t.expense)}` };
+  return { text: '' }; // bez kwot na ekranie glownym
 }
 
 function renderBudget() {
