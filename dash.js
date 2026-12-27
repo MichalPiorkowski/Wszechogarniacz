@@ -100,7 +100,7 @@ function openFitGoals() {
   document.querySelector('#fit-goals').showModal();
 }
 
-// zjedzone kalorie pobiera funkcja w Supabase (supabase/functions/fitatu), bo tylko ona zna hasło do Fitatu
+// zjedzone kalorie pobiera funkcja w Supabase (supabase/functions/fitatu, wdrozona pod adresem quick-function), bo tylko ona zna hasło do Fitatu
 async function loadFitatu(force) {
   if (!key || !session || fitBusy) return;
   const dates = fitDates().filter(d => d <= plus(0));
@@ -109,7 +109,7 @@ async function loadFitatu(force) {
   fitBusy = true; fitNote = 'Pobieram z Fitatu…'; renderPulpit();
   try {
     if (session.expires < Date.now() + 60000) await auth('refresh_token', { refresh_token: session.refresh });
-    const { days } = await api('/functions/v1/fitatu', { method: 'POST', body: JSON.stringify({ dates }) }, session.access);
+    const { days } = await api('/functions/v1/quick-function', { method: 'POST', body: JSON.stringify({ dates }) }, session.access);
     let changed = false, unmarked = 0;
     for (const d of dates) {
       const day = days[d];
