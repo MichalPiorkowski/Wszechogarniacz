@@ -254,6 +254,7 @@ $('#login').onsubmit = async e => {
 };
 addEventListener('online', sync);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); sync(); } });
+$('#version').textContent = window.APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 initStock();
 initGoals();

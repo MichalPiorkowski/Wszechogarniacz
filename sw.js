@@ -1,7 +1,11 @@
-const CACHE = 'wsz-v12';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'stock.js', 'home.js', 'goals.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+importScripts('version.js');
+const CACHE = `wsz-${self.APP_VERSION}`;
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'stock.js', 'home.js', 'goals.js', 'config.js', 'version.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// stare kopie usuwamy, żeby offline nie wracała poprzednia wersja
+self.addEventListener('activate', e => e.waitUntil(caches.keys()
+  .then(keys => Promise.all(keys.filter(k => k.startsWith('wsz-') && k !== CACHE).map(k => caches.delete(k))))
+  .then(() => self.clients.claim())));
 // najpierw sieć (świeża wersja), bez sieci kopia z pamięci; zapytań do Supabase nie ruszamy
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;

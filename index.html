@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><button type="button" id="back" aria-label="Wróć do ekranu głównego" hidden>←</button><button type="button" id="menu" aria-label="Menu modułów" aria-controls="side" aria-expanded="false" hidden>☰</button><h1 id="heading">Wszechogarniacz</h1><button id="account" hidden></button></header>
+<header><button type="button" id="back" aria-label="Wróć do ekranu głównego" hidden>←</button><button type="button" id="menu" aria-label="Menu modułów" aria-controls="side" aria-expanded="false" hidden>☰</button><h1 id="heading">Wszechogarniacz</h1><div class="account"><button id="account" hidden></button><small id="version"></small></div></header>
 <p id="status" role="status"></p>
 <form id="login" hidden>
   <input name="email" type="email" placeholder="E-mail" autocomplete="username" required>
@@ -82,6 +82,7 @@
   <div id="share-list"></div>
   <button type="button" id="share-cancel">Anuluj</button>
 </dialog>
+<script src="version.js"></script>
 <script src="config.js"></script>
 <script src="stock.js"></script>
 <script src="goals.js"></script>
