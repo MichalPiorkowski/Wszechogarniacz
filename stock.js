@@ -2,7 +2,7 @@
 // Korzysta z funkcji z app.js (load, save, el, sync), wywoływanych dopiero po jego załadowaniu.
 const CATEGORIES = { chemia: 'Chemia', food: 'Spożywcze', other: 'Inne' };
 let category = 'all', warehouse = 'all', editing = null;
-const WAREHOUSES = { 1: 'Magazyn 1', 2: 'Magazyn 2', 3: 'Magazyn 3' };
+const WAREHOUSES = { 1: 'Magazyn 1', 2: 'Magazyn 2', 3: 'Magazyn 3', 4: 'Piwnica' };
 
 const persistStock = () => save('wsz.stock', stock);
 
