@@ -100,42 +100,76 @@ function openFitGoals() {
   document.querySelector('#fit-goals').showModal();
 }
 
-// zjedzone kalorie pobiera funkcja w Supabase (supabase/functions/fitatu, wdrozona pod adresem quick-function), bo tylko ona zna hasło do Fitatu
-async function loadFitatu(force) {
+// Dane z zewnątrz pobierają funkcje w Supabase (supabase/functions), bo tylko one znają hasła i klucze.
+// „slug” to końcówka adresu funkcji: Fitatu jest wdrożone pod quick-function.
+const FIT_SPORTS = [ // nazwa treningu w celach → rodzaje aktywności w Garminie
+  [/bieg|run/i, /running/], [/siłow|silow|gym/i, /strength/], [/rower|kolar/i, /cycling|biking/],
+  [/pływ|plyw|basen/i, /swimming/], [/spacer|marsz|chod/i, /walking/], [/wędr|wedr|góry|gory/i, /hiking/]
+];
+const fitDoneByGarmin = types => fitGoals().activities
+  .filter(({ name }) => FIT_SPORTS.some(([goal, type]) => goal.test(name) && types.some(t => type.test(t))))
+  .map(a => a.name);
+
+const FIT_SOURCES = {
+  Fitatu: {
+    slug: 'quick-function',
+    // liczy się wszystko dodane do dnia: w Fitatu nie trzeba nic odhaczać jako zjedzone
+    patch: (day, row) => {
+      const kcal = day.all ? Math.round(day.all) : null;
+      return kcal === (row?.kcal_fitatu ?? null) ? null : { kcal_fitatu: kcal };
+    }
+  },
+  Garmin: {
+    slug: 'garmin',
+    // kroki z Garmina zastępują wpisane ręcznie; treningi tylko dopisujemy, nigdy nie odznaczamy
+    patch: (day, row) => {
+      const patch = {}, done = row?.activities ?? [];
+      if (day.steps != null && day.steps !== row?.steps) patch.steps = day.steps;
+      const added = fitDoneByGarmin(day.types ?? []).filter(n => !done.includes(n));
+      if (added.length) patch.activities = [...done, ...added];
+      return Object.keys(patch).length ? patch : null;
+    }
+  }
+};
+
+async function loadSources(force) {
   if (!key || !session || fitBusy) return;
   const dates = fitDates().filter(d => d <= plus(0));
-  const seen = load('wsz.fitatuAt', {});
-  if (!dates.length || (!force && Date.now() - (seen[dates[0]] ?? 0) < 3600e3)) return;
-  fitBusy = true; fitNote = 'Pobieram z Fitatu…'; renderPulpit();
-  try {
-    if (session.expires < Date.now() + 60000) await auth('refresh_token', { refresh_token: session.refresh });
-    const { days } = await api('/functions/v1/quick-function', { method: 'POST', body: JSON.stringify({ dates }) }, session.access);
-    let changed = false;
-    for (const d of dates) {
-      const day = days[d];
-      if (!day) continue;
-      // liczy się wszystko dodane do dnia: w Fitatu nie trzeba nic odhaczać jako zjedzone
-      const kcal = day.all ? Math.round(day.all) : null;
-      if (kcal !== (fitRow(d)?.kcal_fitatu ?? null)) { changeFit(d, { kcal_fitatu: kcal }); changed = true; }
+  const seen = load('wsz.fitLoadedAt', {});
+  const due = Object.entries(FIT_SOURCES).filter(([name]) => force || Date.now() - (seen[`${name} ${dates[0]}`] ?? 0) >= 3600e3);
+  if (!dates.length || !due.length) return;
+  fitBusy = true; fitNote = 'Pobieram…'; renderPulpit();
+  const notes = [];
+  let changed = false;
+  for (const [name, source] of due) {
+    try {
+      if (session.expires < Date.now() + 60000) await auth('refresh_token', { refresh_token: session.refresh });
+      const { days } = await api(`/functions/v1/${source.slug}`, { method: 'POST', body: JSON.stringify({ dates }) }, session.access);
+      for (const d of dates) {
+        const patch = days[d] && source.patch(days[d], fitRow(d));
+        if (patch) { changeFit(d, patch); changed = true; }
+      }
+      seen[`${name} ${dates[0]}`] = Date.now();
+      notes.push(`${name}: pobrano.`);
+    } catch (e) {
+      notes.push(e.http && e.http !== 404 ? `${name}: ${e.message}` : `${name}: nie udało się połączyć. Sprawdź, czy funkcja w Supabase jest wdrożona.`);
     }
-    save('wsz.fitatuAt', { ...seen, [dates[0]]: Date.now() });
-    fitNote = 'Pobrano z Fitatu.';
-    if (changed) sync();
-  } catch (e) {
-    fitNote = e.http && e.http !== 404 ? `Fitatu: ${e.message}` : 'Fitatu: nie udało się połączyć. Sprawdź, czy funkcja w Supabase jest wdrożona.';
-  } finally {
-    fitBusy = false; render();
   }
+  save('wsz.fitLoadedAt', seen);
+  fitNote = notes.join(' ');
+  fitBusy = false;
+  if (changed) sync();
+  render();
 }
 
 function initPulpit() {
   const q = s => document.querySelector(s);
-  const move = n => { fitWeek += n; fitNote = ''; render(); loadFitatu(); };
+  const move = n => { fitWeek += n; fitNote = ''; render(); loadSources(); };
   q('#fit-prev').onclick = () => move(-1);
   q('#fit-next').onclick = () => move(1);
   q('#fit-set-goals').onclick = openFitGoals;
   q('#fit-today').onclick = () => openFitDay(plus(0));
-  q('#fit-fitatu').onclick = () => loadFitatu(true);
+  q('#fit-fitatu').onclick = () => loadSources(true);
   q('#fit-day-cancel').onclick = () => q('#fit-day').close();
   q('#fit-goals-cancel').onclick = () => q('#fit-goals').close();
   q('#fit-day-form').onsubmit = e => {
@@ -156,5 +190,5 @@ function initPulpit() {
     }
     saveFit('goals', { goals: { steps: Number(f.steps.value), kcal: Number(f.kcal.value), activities } });
   };
-  addEventListener('hashchange', () => { if (location.hash === '#pulpit') loadFitatu(); });
+  addEventListener('hashchange', () => { if (location.hash === '#pulpit') loadSources(); });
 }

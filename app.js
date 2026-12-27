@@ -287,4 +287,4 @@ initSpecials();
 initPulpit();
 receiveShare();
 render(); sync();
-if (location.hash === '#pulpit') loadFitatu();
+if (location.hash === '#pulpit') loadSources();
