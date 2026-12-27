@@ -148,3 +148,27 @@ grant select, insert, update on public.budget_products to authenticated;
 drop trigger if exists budget_products_keep_newest on public.budget_products;
 create trigger budget_products_keep_newest before update on public.budget_products
   for each row execute function public.keep_newest();
+
+-- Kupony
+create table if not exists public.coupons (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 200),
+  shop text,
+  code text,
+  valid_until date,
+  link text,
+  note text,
+  used boolean not null default false,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.coupons enable row level security;
+drop policy if exists "own coupons" on public.coupons;
+create policy "own coupons" on public.coupons for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.coupons to authenticated;
+drop trigger if exists coupons_keep_newest on public.coupons;
+create trigger coupons_keep_newest before update on public.coupons
+  for each row execute function public.keep_newest();

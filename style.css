@@ -153,3 +153,15 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #budget-due summary small{float:right}
 #budget-due ul{margin:6px 0 0}
 #budget-due li:last-child{border-bottom:0}
+#coupon-tabs button{padding:8px 4px;font-size:.8rem}
+#coupon-list li{flex-wrap:wrap}
+#coupon-list .name{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;min-width:0}
+#coupon-list .name span,#coupon-list small{overflow-wrap:anywhere}
+#coupon-list small{opacity:.7}
+#coupon-list .soon{background:#e5534b1a;border-radius:8px}
+#coupon-list .soon small:first-of-type{color:#e5534b;opacity:1;font-weight:600}
+#coupon-list .finished{opacity:.55}
+#coupon-list li>button:not(.name){padding:8px 10px;font-size:.85rem}
+#coupon-list .links{align-items:center;padding-bottom:4px}
+#coupon-list .code{padding:8px 12px;border-style:dashed;font-weight:700;overflow-wrap:anywhere}
+#coupon-empty{opacity:.7;text-align:center}
