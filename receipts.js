@@ -1,6 +1,6 @@
 // Paragony: Biedronka (plik JSON) i Lidl (skopiowany tekst). Podział na kategorie z zapamiętywaniem produktów.
 // Odczyt odbywa się w przeglądarce; do bazy trafiają tylko sklep, data, produkty i kwoty.
-let budgetProducts, receipt = null;
+let budgetProducts, receipt = null, receiptFile = null;
 
 const persistBudgetProducts = () => save('wsz.budgetProducts', budgetProducts);
 const productKey = name => name.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -71,29 +71,60 @@ function knownCategory(name) {
   return p && budgetCategories.some(c => c.id === p.category_id && !c.deleted) ? p.category_id : '';
 }
 
+function receiptInfo(text, bad = false) {
+  const info = document.querySelector('#receipt-info');
+  info.textContent = text;
+  info.className = bad ? 'warning' : '';
+  if (text) info.scrollIntoView({ block: 'nearest' });
+}
+
+// na niektórych telefonach file.text() zawodzi dla plików z innych aplikacji, a FileReader działa
+async function fileText(file) {
+  try { return await file.text(); } catch {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsText(file);
+    });
+  }
+}
+
+async function readReceiptFile(file) {
+  receiptInfo(`Wczytuję ${file.name}…`);
+  let text;
+  try { text = await fileText(file); } catch (e) {
+    return receiptInfo(`Telefon nie udostępnił pliku ${file.name} (${e?.name ?? 'błąd odczytu'}). Zapisz go w folderze Pobrane i wybierz ponownie albo otwórz plik i wklej tu jego treść.`, true);
+  }
+  if (!text.trim()) return receiptInfo(`Plik ${file.name} jest pusty. Pobierz go jeszcze raz z aplikacji Biedronki.`, true);
+  readReceipt(text, file.name);
+}
+
 function openReceipt() {
-  receipt = null;
+  receipt = receiptFile = null;
   document.querySelector('#receipt-text').value = '';
-  document.querySelector('#receipt-info').textContent = '';
+  receiptInfo('');
   document.querySelector('#receipt-input').hidden = false;
   document.querySelector('#receipt-form').hidden = true;
   document.querySelector('#receipt').showModal();
 }
 
-function readReceipt(text) {
-  const info = document.querySelector('#receipt-info');
+function readReceipt(text, fileName) {
   try {
     receipt = parseReceipt(text);
+    showReceipt();
   } catch (e) {
-    info.textContent = e instanceof SyntaxError ? 'Ten plik nie jest poprawnym paragonem JSON.' : e.message;
-    return;
-  }
-  if (budgetEntries.some(e => !e.deleted && e.receipt === receipt.key)) {
-    info.textContent = `Ten paragon (${receipt.shop}, ${shortDate(receipt.date)}, ${money(receipt.total / 100)}) jest już dodany.`;
     receipt = null;
-    return;
+    const reason = e instanceof SyntaxError ? 'To nie jest poprawny paragon JSON.' : e.message;
+    receiptInfo(fileName ? `Plik ${fileName}: ${reason}` : reason, true);
   }
-  info.textContent = '';
+}
+
+function showReceipt() {
+  if (budgetEntries.some(e => !e.deleted && e.receipt === receipt.key)) {
+    throw new Error(`Ten paragon (${receipt.shop}, ${shortDate(receipt.date)}, ${money(receipt.total / 100)}) jest już dodany.`);
+  }
+  receiptInfo('');
   document.querySelector('#receipt-input').hidden = true;
   document.querySelector('#receipt-form').hidden = false;
   document.querySelector('#receipt-title').textContent = `${receipt.shop} · ${shortDate(receipt.date)} · ${money(receipt.total / 100)}`;
@@ -152,13 +183,18 @@ function saveReceipt() {
 function initReceipts() {
   const q = s => document.querySelector(s);
   q('#new-receipt').onclick = openReceipt;
-  q('#receipt-pick').onclick = () => q('#receipt-file').click();
-  q('#receipt-file').onchange = async e => {
-    const file = e.target.files[0];
-    if (file) readReceipt(await file.text());
-    e.target.value = '';
+  // czyścimy dopiero przed następnym wyborem, żeby ten sam plik dało się wybrać ponownie
+  q('#receipt-pick').onclick = () => { q('#receipt-file').value = ''; q('#receipt-file').click(); };
+  q('#receipt-file').onchange = e => {
+    receiptFile = e.target.files[0] ?? null;
+    if (receiptFile) readReceiptFile(receiptFile);
   };
-  q('#receipt-read').onclick = () => readReceipt(q('#receipt-text').value);
+  q('#receipt-read').onclick = () => {
+    const text = q('#receipt-text').value;
+    if (text.trim()) readReceipt(text);
+    else if (receiptFile) readReceiptFile(receiptFile);
+    else receiptInfo('Wybierz plik albo wklej treść paragonu.', true);
+  };
   q('#receipt-form').onsubmit = saveReceipt;
   // zwinięte pole bez kategorii zablokowałoby zapis bez komunikatu
   q('#receipt-form').addEventListener('invalid', () => { q('#receipt-known-box').open = true; }, true);

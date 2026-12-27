@@ -147,3 +147,4 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #receipt summary,#entry-items summary{cursor:pointer;padding:6px 0}
 #entry-items ul{margin:0;max-height:30vh;overflow:auto}
 #entry-items li{padding:4px 0;font-size:.85rem}
+#receipt-info{margin:8px 0;overflow-wrap:anywhere}
