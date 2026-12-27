@@ -7,6 +7,8 @@ const { url, key } = window.CONFIG;
 let tasks = load('wsz.tasks', []);
 let stock = load('wsz.stock', []);
 goals = load('wsz.goals', []);
+budgetCategories = load('wsz.budgetCategories', []);
+budgetEntries = load('wsz.budgetEntries', []);
 let session = load('wsz.session', null);
 let tab = 'today', syncing = false, again = false;
 let draft = null; // data i backlog dla nowego zadania; null = domyślne dla zakładki
@@ -137,6 +139,7 @@ function render() {
   renderStock();
   renderGoals();
   renderSimkl();
+  renderBudget();
   renderHome();
   $('#account').hidden = !key;
   $('#account').textContent = session ? 'Wyloguj' : 'Zaloguj';
@@ -163,7 +166,9 @@ async function auth(grant, data) {
 const COLLECTIONS = [
   { table: 'tasks', columns: 'id,title,bucket,due,repeat_every,done,deleted,created_at,updated_at', get: () => tasks, set: v => { tasks = v; persist(); }, upgrade },
   { table: 'stock', columns: 'id,name,category,warehouse,unit,qty,target,promo_url,promo_price,promo_until,deleted,created_at,updated_at', get: () => stock, set: v => { stock = v; persistStock(); }, upgrade: upgradeProduct },
-  { table: 'resolutions', columns: 'id,title,category,frequency,check_day,goal_count,progress,source,date_from,date_to,checks,deleted,created_at,updated_at', get: () => goals, set: v => { goals = v; persistGoals(); }, upgrade: upgradeGoal }
+  { table: 'resolutions', columns: 'id,title,category,frequency,check_day,goal_count,progress,source,date_from,date_to,checks,deleted,created_at,updated_at', get: () => goals, set: v => { goals = v; persistGoals(); }, upgrade: upgradeGoal },
+  { table: 'budget_categories', columns: 'id,kind,group_name,name,position,plan,due_day,deleted,created_at,updated_at', get: () => budgetCategories, set: v => { budgetCategories = v; persistBudgetCategories(); }, upgrade: upgradeBudgetCategory },
+  { table: 'budget_entries', columns: 'id,category_id,amount,date,note,deleted,created_at,updated_at', get: () => budgetEntries, set: v => { budgetEntries = v; persistBudgetEntries(); }, upgrade: e => e }
 ];
 
 async function syncTable({ table, columns, get, set, upgrade }) {
@@ -264,5 +269,6 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 initStock();
 initGoals();
 initSimkl();
+initBudget();
 receiveShare();
 render(); sync();

@@ -86,3 +86,44 @@ grant select, insert, update on public.resolutions to authenticated;
 drop trigger if exists resolutions_keep_newest on public.resolutions;
 create trigger resolutions_keep_newest before update on public.resolutions
   for each row execute function public.keep_newest();
+
+-- Budżet
+create table if not exists public.budget_categories (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('income','expense')),
+  group_name text not null check (char_length(group_name) between 1 and 100),
+  name text not null check (char_length(name) between 1 and 200),
+  position integer not null default 0,
+  plan jsonb not null default '{}',
+  due_day smallint check (due_day between 1 and 31),
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.budget_entries (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  category_id uuid not null,
+  amount numeric(12,2) not null,
+  date date not null,
+  note text not null default '' check (char_length(note) <= 300),
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.budget_categories enable row level security;
+alter table public.budget_entries enable row level security;
+drop policy if exists "own budget categories" on public.budget_categories;
+create policy "own budget categories" on public.budget_categories for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "own budget entries" on public.budget_entries;
+create policy "own budget entries" on public.budget_entries for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.budget_categories, public.budget_entries to authenticated;
+drop trigger if exists budget_categories_keep_newest on public.budget_categories;
+create trigger budget_categories_keep_newest before update on public.budget_categories
+  for each row execute function public.keep_newest();
+drop trigger if exists budget_entries_keep_newest on public.budget_entries;
+create trigger budget_entries_keep_newest before update on public.budget_entries
+  for each row execute function public.keep_newest();

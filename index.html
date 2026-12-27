@@ -37,6 +37,20 @@
 <nav id="categories"></nav>
 <ul id="products"></ul>
 </section>
+<section id="budget" hidden>
+<div class="row"><button type="button" id="budget-prev" aria-label="Poprzedni miesiąc">‹</button><b id="budget-month"></b><button type="button" id="budget-next" aria-label="Następny miesiąc">›</button></div>
+<button type="button" class="wide" id="new-entry">+ Dodaj wpis</button>
+<p id="budget-empty">Zacznij od wczytania arkusza z budżetem albo dodaj pierwszą kategorię.</p>
+<div id="budget-cards"></div>
+<button type="button" class="wide" id="copy-plan">Skopiuj plan z poprzedniego miesiąca</button>
+<div id="budget-due"><h2>Do zapłaty</h2><ul></ul></div>
+<div id="budget-groups"></div>
+<h2 id="budget-entries-title">Wpisy</h2>
+<ul id="budget-entries"></ul>
+<div class="row tools"><button type="button" id="new-category">+ Kategoria</button><button type="button" id="budget-import">Wczytaj z Excela</button></div>
+<input type="file" id="budget-file" accept=".xlsx" hidden>
+<p id="budget-note" role="status"></p>
+</section>
 <section id="goals" hidden>
 <button type="button" class="wide" id="new-goal">+ Dodaj postanowienie</button>
 <nav id="goal-categories"></nav>
@@ -91,6 +105,27 @@
   <ul id="log-list"></ul>
   <button type="button" id="log-close">Zamknij</button>
 </dialog>
+<dialog id="entry">
+  <form method="dialog" id="entry-form" class="sheet">
+    <label>Kwota (zł) <input name="amount" type="number" min="-1000000" max="1000000" step="0.01" inputmode="decimal" required></label>
+    <label>Kategoria <select name="category" required></select></label>
+    <label>Data <input name="date" type="date" required></label>
+    <label>Opis (opcjonalnie) <input name="note" maxlength="300" autocomplete="off"></label>
+    <div class="row"><button type="button" id="entry-cancel">Anuluj</button><button type="button" id="entry-delete">Usuń</button><button>Zapisz</button></div>
+  </form>
+</dialog>
+<dialog id="category">
+  <form method="dialog" id="category-form" class="sheet">
+    <label>Kategoria <input name="title" maxlength="200" autocomplete="off" required></label>
+    <label>Rodzaj <select name="kind"></select></label>
+    <label>Grupa <input name="group" list="group-names" maxlength="100" autocomplete="off"></label>
+    <datalist id="group-names"></datalist>
+    <label><span>Plan (zł): <span id="category-month"></span></span> <input name="plan" type="number" min="0" max="10000000" step="0.01" inputmode="decimal"></label>
+    <label class="check"><input name="later" type="checkbox"> Ta sama kwota do końca roku</label>
+    <label>Termin płatności <select name="due"></select></label>
+    <div class="row"><button type="button" id="category-cancel">Anuluj</button><button type="button" id="category-delete">Usuń</button><button>Zapisz</button></div>
+  </form>
+</dialog>
 <dialog id="simkl-dialog">
   <b>Połącz z Simkl</b>
   <p id="simkl-code"></p>
@@ -109,6 +144,7 @@
 <script src="stock.js"></script>
 <script src="goals.js"></script>
 <script src="simkl.js"></script>
+<script src="budget.js"></script>
 <script src="home.js"></script>
 <script src="app.js"></script>
 </body>

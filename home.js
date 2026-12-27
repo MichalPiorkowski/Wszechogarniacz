@@ -1,4 +1,4 @@
-// Ekran główny z kafelkami i przechodzenie między modułami (adres: #todo, #stock, #goals).
+// Ekran główny z kafelkami i przechodzenie między modułami (adres: #todo, #stock, #budget, #goals).
 // Nowy moduł = kolejny wpis tutaj i sekcja o tym samym id w index.html.
 const MODULES = {
   todo: {
@@ -15,6 +15,7 @@ const MODULES = {
       return n ? { text: `${n} ${plural(n, 'produkt', 'produkty', 'produktów')} do uzupełnienia`, alert: true } : { text: 'Zapasy uzupełnione' };
     }
   },
+  budget: { name: 'Budżet', icon: '💰', info: () => budgetTile() },
   goals: {
     name: 'Postanowienia', icon: '🎯',
     info: () => {
