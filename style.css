@@ -1,0 +1,22 @@
+:root{color-scheme:light dark;--a:#1f6f5c}
+*{box-sizing:border-box}
+body{font:16px system-ui,sans-serif;max-width:600px;margin:auto;padding:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:1.3rem;color:var(--a)}
+input,button,select{font:inherit;padding:10px;border:1px solid #8886;border-radius:8px;background:transparent;color:inherit}
+select option{background:Canvas;color:CanvasText}
+button{cursor:pointer}
+form{display:flex;gap:8px;margin:10px 0}
+#login{flex-direction:column}
+form input{flex:1;min-width:0}
+[hidden]{display:none!important}
+nav{display:flex;gap:6px}
+nav button{flex:1}
+nav button[aria-pressed=true]{background:var(--a);color:#fff}
+ul{list-style:none;padding:0}
+li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #8883}
+li span{flex:1;overflow-wrap:anywhere}
+li.done span{text-decoration:line-through;opacity:.5}
+li input{width:22px;height:22px;accent-color:var(--a)}
+li select,li button{padding:6px}
+#status{font-size:.85rem;opacity:.7;margin:0;min-height:1.2em}

@@ -1,0 +1,25 @@
+create table if not exists public.tasks (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 500),
+  bucket text not null check (bucket in ('today','week','backlog')),
+  done boolean not null default false,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.tasks enable row level security;
+drop policy if exists "own tasks" on public.tasks;
+create policy "own tasks" on public.tasks for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.tasks to authenticated;
+
+-- starsza zmiana (np. z telefonu, który był offline) nie nadpisuje nowszej
+create or replace function public.keep_newest() returns trigger language plpgsql as $$
+begin
+  if new.updated_at < old.updated_at then return null; end if;
+  return new;
+end $$;
+drop trigger if exists tasks_keep_newest on public.tasks;
+create trigger tasks_keep_newest before update on public.tasks
+  for each row execute function public.keep_newest();

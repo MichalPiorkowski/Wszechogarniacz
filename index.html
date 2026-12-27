@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1f6f5c">
+<title>Wszechogarniacz</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>Wszechogarniacz</h1><button id="account" hidden></button></header>
+<p id="status" role="status"></p>
+<form id="login" hidden>
+  <input name="email" type="email" placeholder="E-mail" autocomplete="username" required>
+  <input name="password" type="password" placeholder="Hasło" autocomplete="current-password" required>
+  <button>Zaloguj</button>
+</form>
+<nav id="tabs"></nav>
+<form id="add">
+  <input name="title" placeholder="Nowe zadanie" maxlength="500" autocomplete="off" required>
+  <button>Dodaj</button>
+</form>
+<ul id="list"></ul>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
