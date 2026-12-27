@@ -26,7 +26,7 @@ function changeFit(id, patch) {
 function saveFit(id, patch) { changeFit(id, patch); render(); sync(); }
 
 // Zaległe kroki to kolejka od najstarszych. Dzień poniżej celu dopisuje brakującą liczbę.
-// Nadwyżka ponad cel kasuje tylko całe pozycje, po kolei: jeśli nie starcza na najstarszą, nic nie robi.
+// Jeden dzien kasuje najwyzej jedna pozycje: najstarsza, i tylko gdy nadwyzka pokrywa ja w calosci.
 // Dzisiejszy brak doliczamy dopiero jutro; dni bez danych o krokach pomijamy.
 function fitDebt() {
   const { steps: goal, debtFrom } = fitGoals(), today = plus(0), queue = [];
@@ -35,7 +35,7 @@ function fitDebt() {
   for (const r of days) {
     let extra = r.steps - goal;
     if (extra < 0) { if (r.id < today) queue.push({ date: r.id, steps: -extra }); continue; }
-    while (queue.length && extra >= queue[0].steps) extra -= queue.shift().steps;
+    if (queue.length && extra >= queue[0].steps) queue.shift(); // jednego dnia najwyzej jedna pozycja
   }
   return queue;
 }
