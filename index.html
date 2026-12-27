@@ -33,6 +33,7 @@
 </section>
 <section id="stock" hidden>
 <button type="button" id="new-product">+ Dodaj produkt</button>
+<nav id="warehouses"></nav>
 <nav id="categories"></nav>
 <ul id="products"></ul>
 </section>
@@ -47,6 +48,7 @@
   <form method="dialog" id="product-form" class="sheet">
     <label>Produkt <input name="title" maxlength="200" autocomplete="off" required></label>
     <label>Kategoria <select name="category"></select></label>
+    <label>Magazyn <select name="warehouse" required></select></label>
     <label>Aktualna ilość <input name="qty" type="number" min="0" max="100000" step="any" inputmode="decimal" required></label>
     <label>Oczekiwany zapas <input name="target" type="number" min="0" max="100000" step="any" inputmode="decimal" required></label>
     <label>Jednostka <select name="unit"><option>szt.</option><option>opak.</option><option>kg</option><option>l</option></select></label>

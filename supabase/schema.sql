@@ -48,6 +48,7 @@ create table if not exists public.stock (
 alter table public.stock add column if not exists promo_url text;
 alter table public.stock add column if not exists promo_price numeric;
 alter table public.stock add column if not exists promo_until date;
+alter table public.stock add column if not exists warehouse smallint check (warehouse between 1 and 3);
 alter table public.stock enable row level security;
 drop policy if exists "own stock" on public.stock;
 create policy "own stock" on public.stock for all to authenticated

@@ -1,7 +1,8 @@
 // Magazyn: produkty z aktualną ilością i oczekiwanym zapasem.
 // Korzysta z funkcji z app.js (load, save, el, sync), wywoływanych dopiero po jego załadowaniu.
 const CATEGORIES = { chemia: 'Chemia', food: 'Spożywcze', other: 'Inne' };
-let category = 'all', editing = null;
+let category = 'all', warehouse = 'all', editing = null;
+const WAREHOUSES = { 1: 'Magazyn 1', 2: 'Magazyn 2', 3: 'Magazyn 3' };
 
 const persistStock = () => save('wsz.stock', stock);
 
@@ -11,7 +12,7 @@ const SEARCH = {
 };
 
 function upgradeProduct(p) {
-  p.promo_url ??= null; p.promo_price ??= null; p.promo_until ??= null;
+  p.warehouse ??= null; p.promo_url ??= null; p.promo_price ??= null; p.promo_until ??= null;
   return p;
 }
 // tylko adresy http(s); wszystko inne (np. javascript:) odrzucamy
@@ -40,13 +41,18 @@ function renderStock() {
     b.setAttribute('aria-pressed', category === id);
     return b;
   }));
-  const visible = all.filter(p => category === 'all' || p.category === category)
+  document.querySelector('#warehouses').replaceChildren(...Object.entries({ all: 'Wszystkie', ...WAREHOUSES }).map(([id, name]) => {
+    const b = el('button', { type: 'button', textContent: name, onclick: () => { warehouse = id; render(); } });
+    b.setAttribute('aria-pressed', warehouse === id);
+    return b;
+  }));
+  const visible = all.filter(p => (category === 'all' || p.category === category) && (warehouse === 'all' || String(p.warehouse) === warehouse))
     .sort((a, b) => missing(b) - missing(a) || a.name.localeCompare(b.name, 'pl'));
   document.querySelector('#products').replaceChildren(...visible.map(p => {
     const li = el('li', { className: missing(p) ? 'missing' : '' });
     const name = el('button', { type: 'button', className: 'name', onclick: () => openProduct(p) });
     name.append(el('span', { textContent: p.name }),
-      el('small', { textContent: `${round(p.qty)} / ${round(p.target)} ${p.unit}` + (missing(p) ? ` · brakuje ${round(p.target - p.qty)}` : '') }));
+      el('small', { textContent: `${WAREHOUSES[p.warehouse] ?? 'Bez magazynu'} · ${round(p.qty)} / ${round(p.target)} ${p.unit}` + (missing(p) ? ` · brakuje ${round(p.target - p.qty)}` : '') }));
     const step = d => changeProduct(p, { qty: Math.max(0, round(Number(p.qty) + d)) });
     li.append(name,
       el('button', { type: 'button', textContent: '−', ariaLabel: 'Zmniejsz ilość', onclick: () => step(-1) }),
@@ -67,6 +73,7 @@ function openProduct(p, sharedUrl) {
   const f = document.querySelector('#product-form').elements;
   f.title.value = p?.name ?? '';
   f.category.value = p?.category ?? (category === 'all' ? 'chemia' : category);
+  f.warehouse.value = p ? p.warehouse ?? '' : (warehouse === 'all' ? '1' : warehouse);
   f.qty.value = p?.qty ?? '';
   f.target.value = p?.target ?? '';
   f.unit.value = p?.unit ?? 'szt.';
@@ -102,6 +109,7 @@ function initStock() {
   const dialog = document.querySelector('#product');
   const form = document.querySelector('#product-form');
   form.elements.category.append(...Object.entries(CATEGORIES).map(([v, n]) => el('option', { value: v, textContent: n })));
+  form.elements.warehouse.append(...Object.entries(WAREHOUSES).map(([v, n]) => el('option', { value: v, textContent: n })));
   document.querySelector('#new-product').onclick = () => openProduct(null);
   document.querySelector('#product-cancel').onclick = () => dialog.close();
   document.querySelector('#product-delete').onclick = () => {
@@ -114,7 +122,7 @@ function initStock() {
     if (!name) return;
     let p = editing && stock.find(x => x.id === editing.id);
     if (!p) { p = { id: crypto.randomUUID(), deleted: false, created_at: new Date().toISOString() }; stock.push(p); }
-    changeProduct(p, { name, category: f.category.value, unit: f.unit.value, qty: Number(f.qty.value), target: Number(f.target.value),
+    changeProduct(p, { name, category: f.category.value, warehouse: Number(f.warehouse.value), unit: f.unit.value, qty: Number(f.qty.value), target: Number(f.target.value),
       promo_url: safeUrl(f.promo_url.value), promo_price: f.promo_price.value === '' ? null : Number(f.promo_price.value), promo_until: f.promo_until.value || null });
   };
 }

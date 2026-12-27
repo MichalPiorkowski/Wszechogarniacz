@@ -98,3 +98,4 @@ body{max-width:680px}
 }
 .account{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
 #version{font-size:.65rem;opacity:.6;white-space:nowrap}
+section>nav{margin-bottom:6px}
