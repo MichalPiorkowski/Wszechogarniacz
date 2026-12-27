@@ -1,13 +1,18 @@
 // Pulpit: cele tygodnia (treningi, kroki, kalorie) i to, co faktycznie zrobione.
 // Jeden wiersz na dzień (id = data) i jeden z celami (id = 'goals').
 // Korzysta z funkcji z app.js, wywoływanych dopiero po ich załadowaniu.
-const FIT_DEFAULTS = { steps: 15000, debtFrom: '2026-12-27', kcal: 2200, activities: [{ name: 'Bieganie', n: 3 }, { name: 'Siłownia', n: 2 }] };
+const FIT_DEBT_START = '2027-01-01'; // wcześniejszych dni nie liczymy do zaległych kroków
+const FIT_DEFAULTS = { steps: 15000, debtFrom: FIT_DEBT_START, kcal: 2200, activities: [{ name: 'Bieganie', n: 3 }, { name: 'Siłownia', n: 2 }] };
 const FIT_ROWS = 5; // ile rodzajów treningu można zaplanować
 let fitness, fitWeek = 0, fitDay = null, fitNote = '', fitBusy = false;
 
 const persistFitness = () => save('wsz.fitness', fitness);
 const fitRow = id => fitness.find(r => r.id === id && !r.deleted);
-const fitGoals = () => ({ ...FIT_DEFAULTS, ...fitRow('goals')?.goals });
+const fitGoals = () => {
+  const g = { ...FIT_DEFAULTS, ...fitRow('goals')?.goals };
+  if (g.debtFrom < FIT_DEBT_START) g.debtFrom = FIT_DEBT_START;
+  return g;
+};
 const fitKcal = r => r?.kcal ?? r?.kcal_fitatu ?? null; // ręczny wpis wygrywa z Fitatu
 const fitNumber = n => Math.round(n).toLocaleString('pl-PL');
 
@@ -130,8 +135,7 @@ function openFitGoals() {
   const g = fitGoals(), f = document.querySelector('#fit-goals-form').elements;
   f.steps.value = g.steps;
   f.debtFrom.value = g.debtFrom;
-  f.debtFrom.min = plus(-90);
-  f.debtFrom.max = plus(0);
+  f.debtFrom.min = [plus(-90), FIT_DEBT_START].sort().pop();
   f.kcal.value = g.kcal;
   for (let i = 0; i < FIT_ROWS; i++) {
     f[`name${i}`].value = g.activities[i]?.name ?? '';
@@ -201,8 +205,9 @@ const FIT_SOURCES = {
 // (co najmniej tydzień wstecz), żeby niepełny wynik z popołudnia nie został w historii.
 function fitCatchUp() {
   const through = load('wsz.garminThrough', null), week = plus(-6);
-  let day = !through ? fitGoals().debtFrom : through < week ? through : week;
-  const first = [fitGoals().debtFrom, plus(-90)].sort().pop(), days = [];
+  let day = !through ? '' : through < week ? through : week;
+  // start zaległych może być w przyszłości, a bieżący tydzień i tak pobieramy
+  const first = [[fitGoals().debtFrom, plus(-90)].sort().pop(), week].sort()[0], days = [];
   for (day = day < first ? first : day; day <= plus(0); day = plus(1, parse(day))) days.push(day);
   return days;
 }
