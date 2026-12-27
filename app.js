@@ -1,4 +1,4 @@
-const BUCKETS = { today: 'Dziś', week: 'Ten tydzień', backlog: 'Backlog' };
+const TABS = { today: 'Dziś', week: '7 dni', backlog: 'Backlog', later: 'Później' };
 const $ = s => document.querySelector(s);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
@@ -7,9 +7,66 @@ const { url, key } = window.CONFIG;
 let tasks = load('wsz.tasks', []);
 let session = load('wsz.session', null);
 let tab = 'today', syncing = false, again = false;
+let draft = null; // data i backlog dla nowego zadania; null = domyślne dla zakładki
+let picking = null; // otwarty kalendarz
 
 const status = t => { $('#status').textContent = t; };
 const persist = () => save('wsz.tasks', tasks);
+
+// daty jako lokalne 'RRRR-MM-DD', dzięki temu można je porównywać jak teksty
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const parse = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const plus = (n, from = new Date()) => iso(new Date(from.getFullYear(), from.getMonth(), from.getDate() + n));
+
+// zadania zapisane przed wprowadzeniem dat
+function upgrade(t) {
+  if (t.due === undefined) t.due = null;
+  if (!t.due && t.bucket !== 'backlog') t.due = plus(t.bucket === 'week' ? 6 : 0, new Date(t.created_at));
+  return t;
+}
+tasks.forEach(upgrade);
+
+function inTab(t, id) {
+  if (t.bucket === 'backlog') return id === 'backlog';
+  const today = plus(0), end = plus(6);
+  if (t.due < today) return id === 'today' && (!t.done || iso(new Date(t.updated_at)) === today);
+  if (id === 'today') return t.due === today;
+  if (id === 'week') return t.due <= end;
+  return id === 'later' && t.due > end;
+}
+
+function label(due, backlog) {
+  const date = !due ? '' : due === plus(0) ? 'Dziś' : due === plus(1) ? 'Jutro'
+    : parse(due).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', ...(due.slice(0, 4) !== plus(0).slice(0, 4) && { year: 'numeric' }) });
+  return backlog ? (date ? `Backlog · ${date}` : 'Backlog') : date;
+}
+
+const fresh = () => draft ?? (tab === 'backlog' ? { due: null, backlog: true } : { due: plus(tab === 'later' ? 7 : 0), backlog: false });
+
+function openPicker(value, apply) {
+  picking = { ...value, month: parse(value.due || plus(0)), apply };
+  drawPicker();
+  $('#picker').showModal();
+}
+
+function drawPicker() {
+  const { month, due } = picking;
+  const y = month.getFullYear(), m = month.getMonth();
+  $('#month').textContent = month.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' });
+  const cells = ['pn', 'wt', 'śr', 'cz', 'pt', 'so', 'nd'].map(d => el('small', { textContent: d }));
+  for (let i = (new Date(y, m, 1).getDay() + 6) % 7; i > 0; i--) cells.push(el('span', {}));
+  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+    const day = iso(new Date(y, m, d));
+    const b = el('button', { type: 'button', textContent: d, onclick: () => { picking.due = day; drawPicker(); } });
+    b.className = [day === plus(0) && 'today', day >= plus(0) && day <= plus(6) && 'soon'].filter(Boolean).join(' ');
+    b.setAttribute('aria-pressed', day === due);
+    cells.push(b);
+  }
+  $('#days').replaceChildren(...cells);
+  $('#backlog').checked = picking.backlog;
+  $('#nodate').hidden = !(picking.backlog && due);
+  $('#ok').disabled = !due && !picking.backlog;
+}
 
 function change(task, patch) {
   Object.assign(task, patch, { updated_at: new Date().toISOString(), dirty: true });
@@ -19,23 +76,32 @@ function change(task, patch) {
 function el(tag, props) { return Object.assign(document.createElement(tag), props); }
 
 function render() {
-  $('#tabs').replaceChildren(...Object.entries(BUCKETS).map(([id, name]) => {
-    const n = tasks.filter(t => !t.deleted && !t.done && t.bucket === id).length;
-    const b = el('button', { textContent: `${name} (${n})`, onclick: () => { tab = id; render(); } });
-    b.setAttribute('aria-pressed', tab === id);
-    return b;
-  }));
-  const visible = tasks.filter(t => !t.deleted && t.bucket === tab)
-    .sort((a, b) => a.done - b.done || Date.parse(a.created_at) - Date.parse(b.created_at));
+  const open = id => tasks.filter(t => !t.deleted && !t.done && inTab(t, id)).length;
+  if (tab === 'later' && !tasks.some(t => !t.deleted && inTab(t, 'later'))) tab = 'week';
+  $('#tabs').replaceChildren(...Object.entries(TABS)
+    .filter(([id]) => id !== 'later' || tasks.some(t => !t.deleted && inTab(t, 'later')))
+    .map(([id, name]) => {
+      const b = el('button', { textContent: `${name} (${open(id)})`, onclick: () => { tab = id; draft = null; render(); } });
+      b.setAttribute('aria-pressed', tab === id);
+      return b;
+    }));
+  const visible = tasks.filter(t => !t.deleted && inTab(t, tab))
+    .sort((a, b) => a.done - b.done || (a.due || '9999').localeCompare(b.due || '9999') || Date.parse(a.created_at) - Date.parse(b.created_at));
   $('#list').replaceChildren(...visible.map(t => {
     const li = el('li', { className: t.done ? 'done' : '' });
     const check = el('input', { type: 'checkbox', checked: t.done, ariaLabel: 'Zrobione', onchange: () => change(t, { done: check.checked }) });
-    const move = el('select', { ariaLabel: 'Przenieś', onchange: () => change(t, { bucket: move.value }) });
-    move.append(...Object.entries(BUCKETS).map(([v, n]) => el('option', { value: v, textContent: n, selected: v === t.bucket })));
+    const backlog = t.bucket === 'backlog';
+    const date = el('button', {
+      textContent: label(t.due, backlog) || 'Bez daty', ariaLabel: 'Zmień datę',
+      className: !t.done && !backlog && t.due < plus(0) ? 'date late' : 'date',
+      onclick: () => openPicker({ due: t.due, backlog }, v => change(t, { due: v.due, bucket: v.backlog ? 'backlog' : 'week' }))
+    });
     const del = el('button', { textContent: '✕', ariaLabel: 'Usuń', onclick: () => change(t, { deleted: true }) });
-    li.append(check, el('span', { textContent: t.title }), move, del);
+    li.append(check, el('span', { textContent: t.title }), date, del);
     return li;
   }));
+  const next = fresh();
+  $('#when').textContent = '📅 ' + label(next.due, next.backlog);
   $('#account').hidden = !key;
   $('#account').textContent = session ? 'Wyloguj' : 'Zaloguj';
 }
@@ -78,13 +144,13 @@ async function sync() {
     }
     const remote = [];
     for (let offset = 0; ; offset += 500) {
-      const page = await api(`/rest/v1/tasks?select=id,title,bucket,done,deleted,created_at,updated_at&order=id&limit=500&offset=${offset}`, {}, session.access);
+      const page = await api(`/rest/v1/tasks?select=id,title,bucket,due,done,deleted,created_at,updated_at&order=id&limit=500&offset=${offset}`, {}, session.access);
       remote.push(...page);
       if (page.length < 500) break;
     }
     const pending = new Map(tasks.filter(t => t.dirty).map(t => [t.id, t]));
     const ids = new Set(remote.map(t => t.id));
-    tasks = remote.map(t => pending.get(t.id) || t).concat([...pending.values()].filter(t => !ids.has(t.id)));
+    tasks = remote.map(t => pending.get(t.id) || upgrade(t)).concat([...pending.values()].filter(t => !ids.has(t.id)));
     persist(); render();
     status('Zsynchronizowano.');
   } catch (e) {
@@ -100,10 +166,18 @@ $('#add').onsubmit = e => {
   e.preventDefault();
   const title = e.target.elements.title;
   if (!title.value.trim()) return;
-  const t = { id: crypto.randomUUID(), title: title.value.trim(), bucket: tab, done: false, deleted: false, created_at: new Date().toISOString() };
-  tasks.push(t); title.value = '';
+  const { due, backlog } = fresh();
+  const t = { id: crypto.randomUUID(), title: title.value.trim(), bucket: backlog ? 'backlog' : 'week', due, done: false, deleted: false, created_at: new Date().toISOString() };
+  tasks.push(t); title.value = ''; draft = null;
   change(t, {});
 };
+$('#when').onclick = () => openPicker(fresh(), v => { draft = v; render(); });
+$('#prev').onclick = () => { picking.month = new Date(picking.month.getFullYear(), picking.month.getMonth() - 1, 1); drawPicker(); };
+$('#next').onclick = () => { picking.month = new Date(picking.month.getFullYear(), picking.month.getMonth() + 1, 1); drawPicker(); };
+$('#backlog').onchange = e => { picking.backlog = e.target.checked; drawPicker(); };
+$('#nodate').onclick = () => { picking.due = null; drawPicker(); };
+$('#cancel').onclick = () => $('#picker').close();
+$('#ok').onclick = () => { $('#picker').close(); picking.apply({ due: picking.due, backlog: picking.backlog }); };
 $('#account').onclick = () => {
   if (!session) { $('#login').hidden = !$('#login').hidden; return; }
   if (tasks.some(t => t.dirty)) return status('Są niezsynchronizowane zmiany. Wyloguj po synchronizacji.');
@@ -117,6 +191,6 @@ $('#login').onsubmit = async e => {
   } catch (err) { status(`Nie udało się zalogować: ${err.message}`); }
 };
 addEventListener('online', sync);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); sync(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 render(); sync();

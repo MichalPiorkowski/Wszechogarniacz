@@ -20,9 +20,17 @@
 <nav id="tabs"></nav>
 <form id="add">
   <input name="title" placeholder="Nowe zadanie" maxlength="500" autocomplete="off" required>
+  <button type="button" id="when"></button>
   <button>Dodaj</button>
 </form>
 <ul id="list"></ul>
+<dialog id="picker">
+  <div class="row"><button type="button" id="prev" aria-label="Poprzedni miesiąc">‹</button><b id="month"></b><button type="button" id="next" aria-label="Następny miesiąc">›</button></div>
+  <div id="days"></div>
+  <label><input type="checkbox" id="backlog"> Backlog</label>
+  <button type="button" id="nodate">Usuń datę</button>
+  <div class="row"><button type="button" id="cancel">Anuluj</button><button type="button" id="ok">OK</button></div>
+</dialog>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>

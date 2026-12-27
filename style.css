@@ -18,5 +18,22 @@ li{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid
 li span{flex:1;overflow-wrap:anywhere}
 li.done span{text-decoration:line-through;opacity:.5}
 li input{width:22px;height:22px;accent-color:var(--a)}
-li select,li button{padding:6px}
+li button{padding:6px}
+#add{flex-wrap:wrap}
+#add input{flex-basis:100%}
+#when{flex:1}
+.date{font-size:.85rem;white-space:nowrap}
+.late{color:#e5534b;border-color:#e5534b}
+dialog{width:min(340px,94vw);padding:12px;border:1px solid #8886;border-radius:12px;background:Canvas;color:CanvasText}
+dialog::backdrop{background:#0008}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0;text-align:center}
+#days button{padding:8px 0;border-color:transparent}
+#days .soon{background:#1f6f5c33}
+#days .today{border-color:var(--a);font-weight:700}
+#days [aria-pressed=true]{background:var(--a);color:#fff}
+dialog label{display:flex;gap:8px;align-items:center;margin:8px 0}
+dialog label input{width:20px;height:20px;accent-color:var(--a)}
+#nodate{margin-bottom:8px}
+button:disabled{opacity:.4}
 #status{font-size:.85rem;opacity:.7;margin:0;min-height:1.2em}
