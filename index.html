@@ -31,6 +31,21 @@
 </form>
 <ul id="list"></ul>
 </section>
+<section id="shopping" hidden>
+<form id="shop-add">
+  <input name="title" placeholder="Co kupić?" aria-label="Produkt" maxlength="200" autocomplete="off" required>
+  <button>Dodaj</button>
+  <input name="qty" type="number" min="0.01" max="100000" step="any" inputmode="decimal" value="1" aria-label="Ilość" required>
+  <select name="unit" aria-label="Jednostka"><option>szt.</option><option>opak.</option><option>kg</option><option>g</option><option>l</option></select>
+  <select name="category" aria-label="Kategoria"></select>
+  <input name="shop" placeholder="Sklep" aria-label="Sklep" list="shop-names" maxlength="100" autocomplete="off">
+</form>
+<datalist id="shop-names"></datalist>
+<nav id="shop-filter"></nav>
+<p id="shop-empty">Nie ma nic do kupienia.</p>
+<div id="shop-list"></div>
+<details id="shop-done"><summary></summary><ul></ul><button type="button" class="wide" id="shop-clear">Usuń kupione</button></details>
+</section>
 <section id="stock" hidden>
 <button type="button" id="new-product">+ Dodaj produkt</button>
 <nav id="warehouses"></nav>
@@ -85,6 +100,16 @@
 </section>
 </div>
 </div>
+<dialog id="shop-item">
+  <form method="dialog" id="shop-form" class="sheet">
+    <label>Produkt <input name="title" maxlength="200" autocomplete="off" required></label>
+    <label>Ilość <input name="qty" type="number" min="0.01" max="100000" step="any" inputmode="decimal" required></label>
+    <label>Jednostka <select name="unit"><option>szt.</option><option>opak.</option><option>kg</option><option>g</option><option>l</option></select></label>
+    <label>Kategoria <select name="category"></select></label>
+    <label>Sklep <input name="shop" list="shop-names" maxlength="100" autocomplete="off"></label>
+    <div class="row"><button type="button" id="shop-cancel">Anuluj</button><button type="button" id="shop-delete">Usuń</button><button>Zapisz</button></div>
+  </form>
+</dialog>
 <dialog id="product">
   <form method="dialog" id="product-form" class="sheet">
     <label>Produkt <input name="title" maxlength="200" autocomplete="off" required></label>
@@ -232,6 +257,7 @@
 <script src="version.js"></script>
 <script src="config.js"></script>
 <script src="stock.js"></script>
+<script src="shopping.js"></script>
 <script src="goals.js"></script>
 <script src="simkl.js"></script>
 <script src="budget.js"></script>

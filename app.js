@@ -11,6 +11,7 @@ budgetCategories = load('wsz.budgetCategories', []);
 budgetEntries = load('wsz.budgetEntries', []);
 budgetProducts = load('wsz.budgetProducts', []);
 coupons = load('wsz.coupons', []);
+shopping = load('wsz.shopping', []);
 specials = load('wsz.specials', []);
 fitness = load('wsz.fitness', []);
 let session = load('wsz.session', null);
@@ -141,6 +142,7 @@ function render() {
   const next = fresh();
   $('#when').textContent = '📅 ' + label(next.due, next.backlog) + (next.repeat ? ` · 🔁 ${repeatName(next.repeat)}` : '');
   renderStock();
+  renderShopping();
   renderGoals();
   renderSimkl();
   renderBudget();
@@ -173,6 +175,7 @@ async function auth(grant, data) {
 const COLLECTIONS = [
   { table: 'tasks', columns: 'id,title,bucket,due,repeat_every,done,deleted,created_at,updated_at', get: () => tasks, set: v => { tasks = v; persist(); }, upgrade },
   { table: 'stock', columns: 'id,name,category,warehouse,unit,qty,target,promo_url,promo_price,promo_until,deleted,created_at,updated_at', get: () => stock, set: v => { stock = v; persistStock(); }, upgrade: upgradeProduct },
+  { table: 'shopping', columns: 'id,title,category,shop,qty,unit,done,deleted,created_at,updated_at', get: () => shopping, set: v => { shopping = v; persistShopping(); }, upgrade: i => i },
   { table: 'resolutions', columns: 'id,title,category,frequency,check_day,goal_count,progress,source,date_from,date_to,checks,deleted,created_at,updated_at', get: () => goals, set: v => { goals = v; persistGoals(); }, upgrade: upgradeGoal },
   { table: 'budget_categories', columns: 'id,kind,group_name,name,position,plan,due_day,deleted,created_at,updated_at', get: () => budgetCategories, set: v => { budgetCategories = v; persistBudgetCategories(); }, upgrade: upgradeBudgetCategory },
   { table: 'budget_entries', columns: 'id,category_id,amount,date,note,receipt,items,deleted,created_at,updated_at', get: () => budgetEntries, set: v => { budgetEntries = v; persistBudgetEntries(); }, upgrade: upgradeBudgetEntry },
@@ -278,6 +281,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { re
 $('#version').textContent = window.APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 initStock();
+initShopping();
 initGoals();
 initSimkl();
 initBudget();

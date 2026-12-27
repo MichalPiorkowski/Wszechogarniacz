@@ -218,3 +218,26 @@ grant select, insert, update on public.fitness to authenticated;
 drop trigger if exists fitness_keep_newest on public.fitness;
 create trigger fitness_keep_newest before update on public.fitness
   for each row execute function public.keep_newest();
+
+-- Lista zakupów
+create table if not exists public.shopping (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 200),
+  category text not null default 'other',
+  shop text,
+  qty numeric not null default 1 check (qty > 0),
+  unit text not null default 'szt.',
+  done boolean not null default false,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.shopping enable row level security;
+drop policy if exists "own shopping" on public.shopping;
+create policy "own shopping" on public.shopping for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.shopping to authenticated;
+drop trigger if exists shopping_keep_newest on public.shopping;
+create trigger shopping_keep_newest before update on public.shopping
+  for each row execute function public.keep_newest();
