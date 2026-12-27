@@ -7,7 +7,7 @@ let goals, goalCategory = 'all', editingGoal = null;
 
 const persistGoals = () => save('wsz.goals', goals);
 // wszystkie wiersze wysyłane razem muszą mieć te same pola
-function upgradeGoal(g) { g.check_day ??= null; g.goal_count ??= null; g.progress ??= []; return g; }
+function upgradeGoal(g) { g.check_day ??= null; g.goal_count ??= null; g.progress ??= []; g.source ??= null; return g; }
 
 function addPeriod(date, frequency) {
   const { days, months } = FREQUENCIES[frequency];
@@ -47,7 +47,7 @@ function verify(g, ok) {
 }
 
 // postanowienia ilościowe: liczą się wpisy z datą w terminie postanowienia
-const counted = g => g.progress.filter(e => e.date >= g.date_from && e.date <= g.date_to).length;
+const counted = g => g.progress.filter(e => !e.hidden && e.date >= g.date_from && e.date <= g.date_to).length;
 const days = (a, b) => Math.round((parse(b) - parse(a)) / 864e5) + 1;
 
 // ile powinno być zrobione do dziś przy równym tempie
@@ -68,6 +68,7 @@ function progressBlock(g) {
   row.append(el('small', { textContent: `${done} / ${g.goal_count} · ${pace}`, className: diff < 0 && done < g.goal_count ? 'behind' : '' }),
     el('button', { type: 'button', textContent: '+ Zalicz', onclick: () => openLog(g) }));
   box.append(bar, row);
+  if (g.source) box.append(el('small', { textContent: `Zalicza się automatycznie · ${SIMKL_SOURCES[g.source]}` }));
   return box;
 }
 
@@ -85,12 +86,15 @@ function openLog(g) {
 function drawLog() {
   const g = goals.find(x => x.id === loggingId);
   document.querySelector('#log-name').textContent = g.title;
-  document.querySelector('#log-list').replaceChildren(...[...g.progress].sort((a, b) => b.date.localeCompare(a.date)).map(e => {
+  document.querySelector('#log-list').replaceChildren(...g.progress.filter(e => !e.hidden).sort((a, b) => b.date.localeCompare(a.date)).map(e => {
     const li = el('li', {});
-    li.append(el('span', { textContent: e.title || 'bez tytułu' }), el('small', { textContent: shortDate(e.date) }),
+    const name = el('span', { textContent: e.simkl ? '' : e.title || 'bez tytułu' });
+    if (e.simkl) name.append(el('a', { textContent: e.title, href: `https://simkl.com/anime/${encodeURIComponent(e.simkl)}`, target: '_blank', rel: 'noopener noreferrer' }));
+    li.append(name, el('small', { textContent: shortDate(e.date) }),
       el('button', { type: 'button', textContent: '✕', ariaLabel: 'Usuń wpis', onclick: () => {
         const now = goals.find(x => x.id === loggingId);
-        changeGoal(now, { progress: now.progress.filter(x => x.id !== e.id) }); drawLog();
+        // wpis z Simkl tylko ukrywamy, inaczej wróciłby przy następnym sprawdzeniu
+        changeGoal(now, { progress: e.simkl ? now.progress.map(x => x.id === e.id ? { ...x, hidden: true } : x) : now.progress.filter(x => x.id !== e.id) }); drawLog();
       } }));
     return li;
   }));
@@ -132,6 +136,9 @@ function openGoal(g) {
   f.category.value = g?.category ?? (goalCategory === 'all' ? 'finance' : goalCategory);
   f.frequency.value = g?.frequency ?? 'month';
   f.goal_count.value = g?.goal_count ?? '';
+  f.source.value = g?.source ?? '';
+  f.goal_count.required = Boolean(f.source.value);
+  f.source.closest('label').hidden = !SIMKL_ID;
   f.check_day.value = g ? g.check_day ?? '' : 6;
   f.date_from.value = g?.date_from ?? plus(0);
   f.date_to.value = g?.date_to ?? `${plus(31).slice(0, 4)}-12-31`;
@@ -149,6 +156,8 @@ function initGoals() {
   f.category.append(...options(Object.entries(GOAL_CATEGORIES)));
   f.frequency.append(...options(Object.entries(FREQUENCIES).map(([v, x]) => [v, x.name])));
   f.check_day.append(...options([['', 'dowolny'], ...WEEKDAYS.map((n, i) => [i + 1, n])]));
+  f.source.append(...options([['', 'ręcznie'], ...Object.entries(SIMKL_SOURCES)]));
+  f.source.onchange = () => { f.goal_count.required = Boolean(f.source.value); };
   f.date_from.onchange = () => { f.date_to.min = f.date_from.value; };
   document.querySelector('#log-close').onclick = () => document.querySelector('#log').close();
   document.querySelector('#log-form').onsubmit = e => {
@@ -169,6 +178,7 @@ function initGoals() {
     if (!title) return;
     let g = editingGoal && goals.find(x => x.id === editingGoal.id);
     if (!g) { g = { id: crypto.randomUUID(), checks: [], progress: [], deleted: false, created_at: new Date().toISOString() }; goals.push(g); }
-    changeGoal(g, { title, category: f.category.value, goal_count: Number(f.goal_count.value) || null, frequency: f.frequency.value, check_day: Number(f.check_day.value) || null, date_from: f.date_from.value, date_to: f.date_to.value });
+    changeGoal(g, { title, category: f.category.value, goal_count: Number(f.goal_count.value) || null, source: f.source.value || null, frequency: f.frequency.value, check_day: Number(f.check_day.value) || null, date_from: f.date_from.value, date_to: f.date_to.value });
+    if (f.source.value) simklSync(true);
   };
 }

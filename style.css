@@ -107,3 +107,11 @@ section>nav{margin-bottom:6px}
 .progress button{padding:8px 14px}
 #log-list{max-height:35vh;overflow:auto}
 #log-list small{opacity:.7;white-space:nowrap}
+#simkl{display:flex;flex-direction:column;gap:8px;margin-top:14px;padding:12px;border:1px solid #8884;border-radius:12px;font-size:.9rem}
+#simkl a{font-size:.75rem;color:inherit;opacity:.7}
+#simkl .row{justify-content:flex-start}
+.progress>small{display:block;margin-top:4px}
+#log-list a{color:inherit}
+#simkl-code{font-size:1.8rem;font-weight:700;letter-spacing:.08em;text-align:center;margin:12px 0}
+#simkl-link{display:block;padding:12px;margin-bottom:8px;border-radius:8px;background:var(--a);color:#fff;text-align:center;text-decoration:none}
+#simkl-close{width:100%}

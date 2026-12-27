@@ -41,6 +41,7 @@
 <button type="button" class="wide" id="new-goal">+ Dodaj postanowienie</button>
 <nav id="goal-categories"></nav>
 <ul id="goal-list"></ul>
+<div id="simkl" hidden></div>
 </section>
 </div>
 </div>
@@ -72,6 +73,7 @@
     <label>Postanowienie <input name="title" maxlength="300" autocomplete="off" required></label>
     <label>Kategoria <select name="category"></select></label>
     <label>Cel liczbowy (opcjonalnie, np. 24) <input name="goal_count" type="number" min="1" max="100000" step="1" inputmode="numeric"></label>
+    <label>Zaliczanie <select name="source"></select></label>
     <label>Weryfikacja <select name="frequency"></select></label>
     <label>Dzień weryfikacji <select name="check_day"></select></label>
     <label>Od <input name="date_from" type="date" required></label>
@@ -89,6 +91,13 @@
   <ul id="log-list"></ul>
   <button type="button" id="log-close">Zamknij</button>
 </dialog>
+<dialog id="simkl-dialog">
+  <b>Połącz z Simkl</b>
+  <p id="simkl-code"></p>
+  <p id="simkl-info" role="status"></p>
+  <a id="simkl-link" target="_blank" rel="noopener noreferrer" hidden>Otwórz Simkl ↗</a>
+  <button type="button" id="simkl-close">Zamknij</button>
+</dialog>
 <dialog id="share">
   <b>Do którego produktu dodać link?</b>
   <p id="share-url"></p>
@@ -99,6 +108,7 @@
 <script src="config.js"></script>
 <script src="stock.js"></script>
 <script src="goals.js"></script>
+<script src="simkl.js"></script>
 <script src="home.js"></script>
 <script src="app.js"></script>
 </body>

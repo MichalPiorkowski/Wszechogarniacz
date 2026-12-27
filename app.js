@@ -136,6 +136,7 @@ function render() {
   $('#when').textContent = '📅 ' + label(next.due, next.backlog) + (next.repeat ? ` · 🔁 ${repeatName(next.repeat)}` : '');
   renderStock();
   renderGoals();
+  renderSimkl();
   renderHome();
   $('#account').hidden = !key;
   $('#account').textContent = session ? 'Wyloguj' : 'Zaloguj';
@@ -162,7 +163,7 @@ async function auth(grant, data) {
 const COLLECTIONS = [
   { table: 'tasks', columns: 'id,title,bucket,due,repeat_every,done,deleted,created_at,updated_at', get: () => tasks, set: v => { tasks = v; persist(); }, upgrade },
   { table: 'stock', columns: 'id,name,category,warehouse,unit,qty,target,promo_url,promo_price,promo_until,deleted,created_at,updated_at', get: () => stock, set: v => { stock = v; persistStock(); }, upgrade: upgradeProduct },
-  { table: 'resolutions', columns: 'id,title,category,frequency,check_day,goal_count,progress,date_from,date_to,checks,deleted,created_at,updated_at', get: () => goals, set: v => { goals = v; persistGoals(); }, upgrade: upgradeGoal }
+  { table: 'resolutions', columns: 'id,title,category,frequency,check_day,goal_count,progress,source,date_from,date_to,checks,deleted,created_at,updated_at', get: () => goals, set: v => { goals = v; persistGoals(); }, upgrade: upgradeGoal }
 ];
 
 async function syncTable({ table, columns, get, set, upgrade }) {
@@ -190,8 +191,10 @@ async function syncTable({ table, columns, get, set, upgrade }) {
 }
 
 async function sync() {
-  if (!key) return status('Tryb lokalny: dane tylko na tym urządzeniu.');
-  if (!session) return status('Niezalogowany: dane tylko na tym urządzeniu.');
+  if (!key || !session) {
+    status(`${key ? 'Niezalogowany' : 'Tryb lokalny'}: dane tylko na tym urządzeniu.`);
+    return simklSync();
+  }
   if (syncing) { again = true; return; }
   syncing = true;
   try {
@@ -204,6 +207,7 @@ async function sync() {
     render();
     if (failure) throw failure;
     status('Zsynchronizowano.');
+    simklSync(); // dopiero teraz mamy aktualne postanowienia z innych urządzeń
   } catch (e) {
     if (e.http === 400 && /refresh/i.test(e.message)) { session = null; save('wsz.session', null); render(); }
     status(e.http ? `Błąd synchronizacji: ${e.message}` : 'Offline: zmiany zapisane na urządzeniu.');
@@ -244,7 +248,7 @@ $('#ok').onclick = () => { $('#picker').close(); picking.apply({ due: picking.du
 $('#account').onclick = () => {
   if (!session) { $('#login').hidden = !$('#login').hidden; return; }
   if (COLLECTIONS.some(c => c.get().some(t => t.dirty))) return status('Są niezsynchronizowane zmiany. Wyloguj po synchronizacji.');
-  session = null; COLLECTIONS.forEach(c => c.set([])); save('wsz.session', null); render(); sync();
+  disconnectSimkl(); session = null; COLLECTIONS.forEach(c => c.set([])); save('wsz.session', null); render(); sync();
 };
 $('#login').onsubmit = async e => {
   e.preventDefault();
@@ -259,5 +263,6 @@ $('#version').textContent = window.APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 initStock();
 initGoals();
+initSimkl();
 receiveShare();
 render(); sync();
