@@ -172,3 +172,26 @@ grant select, insert, update on public.coupons to authenticated;
 drop trigger if exists coupons_keep_newest on public.coupons;
 create trigger coupons_keep_newest before update on public.coupons
   for each row execute function public.keep_newest();
+
+-- Wydatki specjalne
+create table if not exists public.specials (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 200),
+  amount numeric not null check (amount > 0),
+  saved numeric not null default 0 check (saved >= 0),
+  due date not null,
+  repeat_every text check (repeat_every in ('quarter','year')),
+  done boolean not null default false,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.specials enable row level security;
+drop policy if exists "own specials" on public.specials;
+create policy "own specials" on public.specials for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.specials to authenticated;
+drop trigger if exists specials_keep_newest on public.specials;
+create trigger specials_keep_newest before update on public.specials
+  for each row execute function public.keep_newest();

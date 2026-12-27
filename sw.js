@@ -1,6 +1,6 @@
 importScripts('version.js');
 const CACHE = `wsz-${self.APP_VERSION}`;
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'stock.js', 'home.js', 'goals.js', 'simkl.js', 'budget.js', 'receipts.js', 'coupons.js', 'config.js', 'version.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'stock.js', 'home.js', 'goals.js', 'simkl.js', 'budget.js', 'receipts.js', 'coupons.js', 'specials.js', 'config.js', 'version.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 // stare kopie usuwamy, żeby offline nie wracała poprzednia wersja
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
