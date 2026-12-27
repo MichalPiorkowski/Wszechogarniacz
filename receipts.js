@@ -109,34 +109,17 @@ async function fileText(file) {
 
 async function readReceiptFile(file) {
   receiptInfo(`Wczytuję ${file.name}…`);
-  const other = document.querySelector('#receipt-other');
-  other.hidden = true;
   let text;
   try { text = await fileText(file); } catch (e) {
-    other.hidden = !window.showOpenFilePicker;
     return receiptInfo(`Telefon nie udostępnił pliku ${file.name} (${e?.name ?? 'błąd odczytu'}). Zapisz go w folderze Pobrane i wybierz ponownie albo otwórz plik i wklej tu jego treść.`, true);
   }
-  if (!text) {
-    other.hidden = !window.showOpenFilePicker;
-    return receiptInfo(`Telefon podał plik ${file.name} bez treści (${file.size} B). ${other.hidden ? 'Otwórz' : 'Użyj przycisku poniżej albo otwórz'} plik i wklej tu jego treść.`, true);
-  }
+  // Android pamięta czasem rozmiar 0 B świeżo zapisanego pliku; przeniesienie go odświeża
+  if (!text) return receiptInfo(`Telefon podał plik ${file.name} bez treści (${file.size} B). W aplikacji Pliki przenieś go do innego folderu, np. Dokumenty, i wybierz ponownie. Możesz też otworzyć plik i wkleić tu jego treść.`, true);
   readReceipt(text, file.name);
 }
 
-// inne okno wyboru niż <input type="file">: na Androidzie daje dostęp do samego pliku, a nie do kopii z innej aplikacji
-async function pickReceiptOtherWay() {
-  try {
-    const [handle] = await window.showOpenFilePicker();
-    receiptFile = await handle.getFile();
-  } catch (e) {
-    if (e.name !== 'AbortError') receiptInfo(`Nie udało się otworzyć pliku (${e.name}).`, true);
-    return;
-  }
-  readReceiptFile(receiptFile);
-}
-
 function openReceipt() {
-  document.querySelector('#receipt-other').hidden = true;  receipt = receiptFile = null;
+  receipt = receiptFile = null;
   document.querySelector('#receipt-text').value = '';
   receiptInfo('');
   document.querySelector('#receipt-input').hidden = false;
@@ -225,7 +208,6 @@ function initReceipts() {
     receiptFile = e.target.files[0] ?? null;
     if (receiptFile) readReceiptFile(receiptFile);
   };
-  q('#receipt-other').onclick = pickReceiptOtherWay;
   q('#receipt-read').onclick = () => {
     const text = q('#receipt-text').value;
     if (text.trim()) readReceipt(text);

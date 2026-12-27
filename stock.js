@@ -104,7 +104,7 @@ async function receiveShare() {
       openReceipt();
       if (!data.file) return readReceipt(data.text);
       if (data.file.text.trim()) return readReceipt(data.file.text, data.file.name);
-      return receiptInfo(`Udostępniony plik ${data.file.name} dotarł bez treści. Otwórz go i wklej tu jego treść.`, true);
+      return receiptInfo(`Udostępniony plik ${data.file.name} dotarł bez treści. W aplikacji Pliki przenieś go do innego folderu, np. Dokumenty, i wybierz go tutaj. Możesz też otworzyć plik i wkleić tu jego treść.`, true);
     }
     q = new URLSearchParams({ title: data.title, text: data.text, url: data.url });
   }
