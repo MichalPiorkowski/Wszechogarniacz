@@ -41,7 +41,7 @@ function renderStock() {
     b.setAttribute('aria-pressed', category === id);
     return b;
   }));
-  document.querySelector('#warehouses').replaceChildren(...Object.entries({ all: 'Wszystkie', ...WAREHOUSES }).map(([id, name]) => {
+  document.querySelector('#warehouses').replaceChildren(...[['all', 'Wszystkie'], ...Object.entries(WAREHOUSES)].map(([id, name]) => {
     const b = el('button', { type: 'button', textContent: name, onclick: () => { warehouse = id; render(); } });
     b.setAttribute('aria-pressed', warehouse === id);
     return b;
