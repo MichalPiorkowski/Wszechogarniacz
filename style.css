@@ -148,3 +148,8 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #entry-items ul{margin:0;max-height:30vh;overflow:auto}
 #entry-items li{padding:4px 0;font-size:.85rem}
 #receipt-info{margin:8px 0;overflow-wrap:anywhere}
+#budget-due{border:1px solid #8884;border-radius:12px;margin:8px 0;padding:10px}
+#budget-due summary{cursor:pointer}
+#budget-due summary small{float:right}
+#budget-due ul{margin:6px 0 0}
+#budget-due li:last-child{border-bottom:0}

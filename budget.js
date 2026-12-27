@@ -73,7 +73,11 @@ function renderBudget() {
   document.querySelector('#copy-plan').hidden = !list || liveCategories().some(c => planned(c, m)) || !liveCategories().some(c => planned(c, before));
 
   const due = unpaid(m);
+  const late = due.filter(c => dueDate(c, m) < plus(0)).length;
   document.querySelector('#budget-due').hidden = !due.length;
+  document.querySelector('#budget-due summary b').textContent = `Do zapłaty (${due.length})`;
+  document.querySelector('#budget-due summary small').textContent = money(total(due.map(c => planned(c, m)))) + (late ? ` · po terminie: ${late}` : '');
+  document.querySelector('#budget-due summary small').className = late ? 'behind' : '';
   document.querySelector('#budget-due ul').replaceChildren(...due.map(c => {
     const date = dueDate(c, m), li = el('li', { className: date < plus(0) ? 'late-payment' : '' });
     li.append(el('span', { textContent: c.name }), el('small', { textContent: `${money(planned(c, m))} · do ${shortDate(date)}` }),
@@ -271,6 +275,9 @@ function initBudget() {
   budgetEntries.forEach(upgradeBudgetEntry);
   const q = s => document.querySelector(s);
   const step = n => { budgetMonth = moveMonth(shownMonth(), n); render(); };
+  // zwinięte lub rozwinięte: zapamiętane na tym urządzeniu
+  q('#budget-due').open = load('wsz.budgetDueOpen', false);
+  q('#budget-due').ontoggle = () => save('wsz.budgetDueOpen', q('#budget-due').open);
   q('#budget-prev').onclick = () => step(-1);
   q('#budget-next').onclick = () => step(1);
   q('#new-entry').onclick = () => openEntry(null);
