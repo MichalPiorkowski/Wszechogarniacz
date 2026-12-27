@@ -110,16 +110,16 @@ async function loadFitatu(force) {
   try {
     if (session.expires < Date.now() + 60000) await auth('refresh_token', { refresh_token: session.refresh });
     const { days } = await api('/functions/v1/quick-function', { method: 'POST', body: JSON.stringify({ dates }) }, session.access);
-    let changed = false, unmarked = 0;
+    let changed = false;
     for (const d of dates) {
       const day = days[d];
       if (!day) continue;
-      if (!day.eaten && day.all) unmarked++;
-      const kcal = day.eaten ? Math.round(day.eaten) : null;
+      // liczy się wszystko dodane do dnia: w Fitatu nie trzeba nic odhaczać jako zjedzone
+      const kcal = day.all ? Math.round(day.all) : null;
       if (kcal !== (fitRow(d)?.kcal_fitatu ?? null)) { changeFit(d, { kcal_fitatu: kcal }); changed = true; }
     }
     save('wsz.fitatuAt', { ...seen, [dates[0]]: Date.now() });
-    fitNote = unmarked ? `Pobrano. W ${unmarked} dn. Fitatu ma posiłki, ale żaden nie jest oznaczony jako zjedzony.` : 'Pobrano z Fitatu.';
+    fitNote = 'Pobrano z Fitatu.';
     if (changed) sync();
   } catch (e) {
     fitNote = e.http && e.http !== 404 ? `Fitatu: ${e.message}` : 'Fitatu: nie udało się połączyć. Sprawdź, czy funkcja w Supabase jest wdrożona.';
