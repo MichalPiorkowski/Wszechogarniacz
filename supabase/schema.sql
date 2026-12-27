@@ -195,3 +195,26 @@ grant select, insert, update on public.specials to authenticated;
 drop trigger if exists specials_keep_newest on public.specials;
 create trigger specials_keep_newest before update on public.specials
   for each row execute function public.keep_newest();
+
+-- Pulpit: jeden wiersz na dzień i jeden z celami
+create table if not exists public.fitness (
+  id text not null check (id = 'goals' or id ~ '^\d{4}-\d{2}-\d{2}$'),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  steps integer check (steps >= 0),
+  kcal numeric check (kcal >= 0),
+  kcal_fitatu numeric check (kcal_fitatu >= 0),
+  activities jsonb not null default '[]',
+  goals jsonb,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+alter table public.fitness enable row level security;
+drop policy if exists "own fitness" on public.fitness;
+create policy "own fitness" on public.fitness for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.fitness to authenticated;
+drop trigger if exists fitness_keep_newest on public.fitness;
+create trigger fitness_keep_newest before update on public.fitness
+  for each row execute function public.keep_newest();

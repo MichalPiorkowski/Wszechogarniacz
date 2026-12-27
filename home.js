@@ -1,6 +1,7 @@
-// Ekran główny z kafelkami i przechodzenie między modułami (adres: #todo, #stock, #budget, #specials, #coupons, #goals).
+// Ekran główny z kafelkami i przechodzenie między modułami (adres: #todo, #stock, #budget, #specials, #coupons, #goals, #pulpit).
 // Nowy moduł = kolejny wpis tutaj i sekcja o tym samym id w index.html.
 const MODULES = {
+  pulpit: { name: 'Pulpit', icon: '📊', info: () => pulpitTile() },
   todo: {
     name: 'To-do', icon: '✅',
     info: () => {

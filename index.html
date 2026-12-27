@@ -51,6 +51,18 @@
 <input type="file" id="budget-file" accept=".xlsx" hidden>
 <p id="budget-note" role="status"></p>
 </section>
+<section id="pulpit" hidden>
+<div class="row"><button type="button" id="fit-prev" aria-label="Poprzedni tydzień">‹</button><b id="fit-week"></b><button type="button" id="fit-next" aria-label="Następny tydzień">›</button></div>
+<div id="fit-activities"></div>
+<div class="card">
+<small id="fit-goal"></small>
+<ul id="fit-list"></ul>
+<small id="fit-total"></small>
+</div>
+<div class="row"><button type="button" id="fit-today">Wpisz dzisiaj</button><button type="button" id="fit-set-goals">Cele</button></div>
+<button type="button" class="wide" id="fit-fitatu" hidden>Pobierz z Fitatu</button>
+<p id="fit-note" role="status"></p>
+</section>
 <section id="specials" hidden>
 <button type="button" class="wide" id="new-special">+ Dodaj wydatek</button>
 <div id="special-summary" class="card"><span>Do odkładania</span><b></b><small></small></div>
@@ -84,6 +96,23 @@
     <label>Cena w promocji (zł) <input name="promo_price" type="number" min="0" max="100000" step="0.01" inputmode="decimal"></label>
     <label>Promocja ważna do <input name="promo_until" type="date"></label>
     <div class="row"><button type="button" id="product-cancel">Anuluj</button><button type="button" id="product-delete">Usuń</button><button>Zapisz</button></div>
+  </form>
+</dialog>
+<dialog id="fit-day">
+  <form method="dialog" id="fit-day-form" class="sheet">
+    <b id="fit-day-title"></b>
+    <label>Kroki <input name="steps" type="number" min="0" max="200000" inputmode="numeric"></label>
+    <label>Zjedzone kcal (puste = z Fitatu) <input name="kcal" type="number" min="0" max="20000" inputmode="numeric"></label>
+    <div class="row"><button type="button" id="fit-day-cancel">Anuluj</button><button>Zapisz</button></div>
+  </form>
+</dialog>
+<dialog id="fit-goals">
+  <form method="dialog" id="fit-goals-form" class="sheet">
+    <label>Kroki dziennie <input name="steps" type="number" min="1" max="200000" inputmode="numeric" required></label>
+    <label>Limit kcal dziennie <input name="kcal" type="number" min="1" max="20000" inputmode="numeric" required></label>
+    <span>Treningi i ile razy w tygodniu</span>
+    <div id="fit-plans"></div>
+    <div class="row"><button type="button" id="fit-goals-cancel">Anuluj</button><button>Zapisz</button></div>
   </form>
 </dialog>
 <dialog id="special">
@@ -206,6 +235,7 @@
 <script src="budget.js"></script>
 <script src="receipts.js"></script>
 <script src="specials.js"></script>
+<script src="dash.js"></script>
 <script src="coupons.js"></script>
 <script src="home.js"></script>
 <script src="app.js"></script>

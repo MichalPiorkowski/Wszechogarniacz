@@ -12,6 +12,7 @@ budgetEntries = load('wsz.budgetEntries', []);
 budgetProducts = load('wsz.budgetProducts', []);
 coupons = load('wsz.coupons', []);
 specials = load('wsz.specials', []);
+fitness = load('wsz.fitness', []);
 let session = load('wsz.session', null);
 let tab = 'today', syncing = false, again = false;
 let draft = null; // data i backlog dla nowego zadania; null = domyślne dla zakładki
@@ -145,6 +146,7 @@ function render() {
   renderBudget();
   renderCoupons();
   renderSpecials();
+  renderPulpit();
   renderHome();
   $('#account').hidden = !key;
   $('#account').textContent = session ? 'Wyloguj' : 'Zaloguj';
@@ -176,13 +178,14 @@ const COLLECTIONS = [
   { table: 'budget_entries', columns: 'id,category_id,amount,date,note,receipt,items,deleted,created_at,updated_at', get: () => budgetEntries, set: v => { budgetEntries = v; persistBudgetEntries(); }, upgrade: upgradeBudgetEntry },
   { table: 'budget_products', columns: 'id,name,category_id,deleted,created_at,updated_at', get: () => budgetProducts, set: v => { budgetProducts = v; persistBudgetProducts(); }, upgrade: p => p },
   { table: 'coupons', columns: 'id,title,shop,code,valid_until,link,note,used,deleted,created_at,updated_at', get: () => coupons, set: v => { coupons = v; persistCoupons(); }, upgrade: c => c },
-  { table: 'specials', columns: 'id,title,amount,saved,due,repeat_every,done,deleted,created_at,updated_at', get: () => specials, set: v => { specials = v; persistSpecials(); }, upgrade: s => s }
+  { table: 'specials', columns: 'id,title,amount,saved,due,repeat_every,done,deleted,created_at,updated_at', get: () => specials, set: v => { specials = v; persistSpecials(); }, upgrade: s => s },
+  { table: 'fitness', conflict: 'user_id,id', columns: 'id,steps,kcal,kcal_fitatu,activities,goals,deleted,created_at,updated_at', get: () => fitness, set: v => { fitness = v; persistFitness(); }, upgrade: r => r }
 ];
 
-async function syncTable({ table, columns, get, set, upgrade }) {
+async function syncTable({ table, columns, get, set, upgrade, conflict = 'id' }) {
   const dirty = get().filter(t => t.dirty).map(t => ({ ...t }));
   if (dirty.length) {
-    await api(`/rest/v1/${table}?on_conflict=id`, {
+    await api(`/rest/v1/${table}?on_conflict=${conflict}`, {
       method: 'POST',
       headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
       body: JSON.stringify(dirty.map(({ dirty, ...t }) => ({ ...t, user_id: session.user })))
@@ -281,5 +284,7 @@ initBudget();
 initReceipts();
 initCoupons();
 initSpecials();
+initPulpit();
 receiveShare();
 render(); sync();
+if (location.hash === '#pulpit') loadFitatu();
