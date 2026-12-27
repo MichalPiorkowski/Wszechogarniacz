@@ -1,9 +1,13 @@
 // Postanowienia: termin od-do, kategoria i cykliczna weryfikacja.
 const GOAL_CATEGORIES = { finance: 'Finanse', health: 'Zdrowie', growth: 'Rozwój', daily: 'Codzienność' };
 const FREQUENCIES = { week: { name: 'tygodniowo', days: 7 }, month: { name: 'miesięcznie', months: 1 }, quarter: { name: 'kwartalnie', months: 3 }, year: { name: 'rocznie', months: 12 } };
+// 1 = poniedziałek … 7 = niedziela
+const WEEKDAYS = ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela'];
 let goals, goalCategory = 'all', editingGoal = null;
 
 const persistGoals = () => save('wsz.goals', goals);
+// wszystkie wiersze wysyłane razem muszą mieć te same pola
+function upgradeGoal(g) { g.check_day ??= null; return g; }
 
 function addPeriod(date, frequency) {
   const { days, months } = FREQUENCIES[frequency];
@@ -14,11 +18,19 @@ function addPeriod(date, frequency) {
   return iso(new Date(d.getFullYear(), d.getMonth() + months, Math.min(d.getDate(), last)));
 }
 
+// pierwszy wybrany dzień tygodnia w dniu `date` lub po nim
+const onWeekday = (date, day) => plus((day - (parse(date).getDay() || 7) + 7) % 7, parse(date));
+
 // data następnej weryfikacji; ostatnia wypada najpóźniej w dniu zakończenia, null = wszystko sprawdzone
 function nextCheck(g) {
   const last = g.checks.at(-1)?.date;
   if (last && last >= g.date_to) return null;
-  const next = addPeriod(last ?? g.date_from, g.frequency);
+  const from = last ?? g.date_from;
+  let next;
+  if (!g.check_day) next = addPeriod(from, g.frequency);
+  // co tydzień: najbliższy wybrany dzień po ostatniej ocenie, żeby spóźnienie nie przesuwało o dwa tygodnie
+  else if (g.frequency === 'week') next = onWeekday(plus(1, parse(from)), g.check_day);
+  else next = onWeekday(addPeriod(from, g.frequency), g.check_day);
   return next < g.date_to ? next : g.date_to;
 }
 const isDue = g => { const n = nextCheck(g); return n !== null && n <= plus(0); };
@@ -47,7 +59,7 @@ function renderGoals() {
     const li = el('li', { className: due ? 'due' : next ? '' : 'finished' });
     const name = el('button', { type: 'button', className: 'name', onclick: () => openGoal(g) });
     name.append(el('span', { textContent: g.title }),
-      el('small', { textContent: `${GOAL_CATEGORIES[g.category]} · ${FREQUENCIES[g.frequency].name} · ${shortDate(g.date_from)} – ${shortDate(g.date_to)}` }),
+      el('small', { textContent: `${GOAL_CATEGORIES[g.category]} · ${FREQUENCIES[g.frequency].name}${g.check_day ? ` (${WEEKDAYS[g.check_day - 1]})` : ''} · ${shortDate(g.date_from)} – ${shortDate(g.date_to)}` }),
       el('small', { textContent: due ? 'Czas na weryfikację' : next ? `Następna weryfikacja: ${shortDate(next)}` : 'Zakończone' }));
     if (last) name.append(el('small', { textContent: `Ostatnio (${shortDate(last.date)}): ${last.ok ? 'dobrze' : 'słabo'} · dobrze ${g.checks.filter(c => c.ok).length} z ${g.checks.length}` }));
     li.append(name);
@@ -67,6 +79,7 @@ function openGoal(g) {
   f.title.value = g?.title ?? '';
   f.category.value = g?.category ?? (goalCategory === 'all' ? 'finance' : goalCategory);
   f.frequency.value = g?.frequency ?? 'month';
+  f.check_day.value = g ? g.check_day ?? '' : 6;
   f.date_from.value = g?.date_from ?? plus(0);
   f.date_to.value = g?.date_to ?? `${plus(31).slice(0, 4)}-12-31`;
   f.date_to.min = f.date_from.value;
@@ -75,12 +88,14 @@ function openGoal(g) {
 }
 
 function initGoals() {
+  goals.forEach(upgradeGoal);
   const dialog = document.querySelector('#goal');
   const form = document.querySelector('#goal-form');
   const f = form.elements;
   const options = entries => entries.map(([v, n]) => el('option', { value: v, textContent: n }));
   f.category.append(...options(Object.entries(GOAL_CATEGORIES)));
   f.frequency.append(...options(Object.entries(FREQUENCIES).map(([v, x]) => [v, x.name])));
+  f.check_day.append(...options([['', 'dowolny'], ...WEEKDAYS.map((n, i) => [i + 1, n])]));
   f.date_from.onchange = () => { f.date_to.min = f.date_from.value; };
   document.querySelector('#new-goal').onclick = () => openGoal(null);
   document.querySelector('#goal-cancel').onclick = () => dialog.close();
@@ -93,6 +108,6 @@ function initGoals() {
     if (!title) return;
     let g = editingGoal && goals.find(x => x.id === editingGoal.id);
     if (!g) { g = { id: crypto.randomUUID(), checks: [], deleted: false, created_at: new Date().toISOString() }; goals.push(g); }
-    changeGoal(g, { title, category: f.category.value, frequency: f.frequency.value, date_from: f.date_from.value, date_to: f.date_to.value });
+    changeGoal(g, { title, category: f.category.value, frequency: f.frequency.value, check_day: Number(f.check_day.value) || null, date_from: f.date_from.value, date_to: f.date_to.value });
   };
 }

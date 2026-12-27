@@ -67,6 +67,7 @@ create table if not exists public.resolutions (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.resolutions add column if not exists check_day smallint check (check_day between 1 and 7);
 alter table public.resolutions enable row level security;
 drop policy if exists "own resolutions" on public.resolutions;
 create policy "own resolutions" on public.resolutions for all to authenticated
