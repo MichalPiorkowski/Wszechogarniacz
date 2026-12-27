@@ -137,3 +137,13 @@ section>nav{margin-bottom:6px}
 #budget-note{font-size:.85rem}
 .sheet label.check{flex-direction:row;align-items:center;gap:8px}
 .sheet label.check input{flex:none}
+textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #8886;border-radius:8px;background:transparent;color:inherit;resize:vertical}
+.product-line{padding:8px 0;border-bottom:1px solid #8883}
+.product-line span{display:flex;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+.product-line small{white-space:nowrap;opacity:.7}
+.sheet select{width:100%}
+.warning{color:#e5534b}
+#receipt-fresh,#receipt-known{display:flex;flex-direction:column;gap:6px}
+#receipt summary,#entry-items summary{cursor:pointer;padding:6px 0}
+#entry-items ul{margin:0;max-height:30vh;overflow:auto}
+#entry-items li{padding:4px 0;font-size:.85rem}

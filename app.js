@@ -9,6 +9,7 @@ let stock = load('wsz.stock', []);
 goals = load('wsz.goals', []);
 budgetCategories = load('wsz.budgetCategories', []);
 budgetEntries = load('wsz.budgetEntries', []);
+budgetProducts = load('wsz.budgetProducts', []);
 let session = load('wsz.session', null);
 let tab = 'today', syncing = false, again = false;
 let draft = null; // data i backlog dla nowego zadania; null = domyślne dla zakładki
@@ -168,7 +169,8 @@ const COLLECTIONS = [
   { table: 'stock', columns: 'id,name,category,warehouse,unit,qty,target,promo_url,promo_price,promo_until,deleted,created_at,updated_at', get: () => stock, set: v => { stock = v; persistStock(); }, upgrade: upgradeProduct },
   { table: 'resolutions', columns: 'id,title,category,frequency,check_day,goal_count,progress,source,date_from,date_to,checks,deleted,created_at,updated_at', get: () => goals, set: v => { goals = v; persistGoals(); }, upgrade: upgradeGoal },
   { table: 'budget_categories', columns: 'id,kind,group_name,name,position,plan,due_day,deleted,created_at,updated_at', get: () => budgetCategories, set: v => { budgetCategories = v; persistBudgetCategories(); }, upgrade: upgradeBudgetCategory },
-  { table: 'budget_entries', columns: 'id,category_id,amount,date,note,deleted,created_at,updated_at', get: () => budgetEntries, set: v => { budgetEntries = v; persistBudgetEntries(); }, upgrade: e => e }
+  { table: 'budget_entries', columns: 'id,category_id,amount,date,note,receipt,items,deleted,created_at,updated_at', get: () => budgetEntries, set: v => { budgetEntries = v; persistBudgetEntries(); }, upgrade: upgradeBudgetEntry },
+  { table: 'budget_products', columns: 'id,name,category_id,deleted,created_at,updated_at', get: () => budgetProducts, set: v => { budgetProducts = v; persistBudgetProducts(); }, upgrade: p => p }
 ];
 
 async function syncTable({ table, columns, get, set, upgrade }) {
@@ -270,5 +272,6 @@ initStock();
 initGoals();
 initSimkl();
 initBudget();
+initReceipts();
 receiveShare();
 render(); sync();

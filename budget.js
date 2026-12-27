@@ -8,6 +8,7 @@ const openBudgetGroups = new Set();
 
 const persistBudgetCategories = () => save('wsz.budgetCategories', budgetCategories);
 const persistBudgetEntries = () => save('wsz.budgetEntries', budgetEntries);
+function upgradeBudgetEntry(e) { e.receipt ??= null; e.items ??= null; return e; }
 function upgradeBudgetCategory(c) { c.plan ??= {}; c.due_day ??= null; return c; }
 
 const money = n => Number(n).toLocaleString('pl-PL', { style: 'currency', currency: 'PLN' });
@@ -38,7 +39,7 @@ function unpaid(m) {
 
 const touchBudget = (item, patch) => Object.assign(item, patch, { updated_at: new Date().toISOString(), dirty: true });
 const newBudgetItem = () => ({ id: crypto.randomUUID(), deleted: false, created_at: new Date().toISOString() });
-function commitBudget() { persistBudgetCategories(); persistBudgetEntries(); render(); sync(); }
+function commitBudget() { persistBudgetCategories(); persistBudgetEntries(); persistBudgetProducts(); render(); sync(); }
 
 function budgetTile() {
   const m = thisMonth(), soon = unpaid(m).filter(c => dueDate(c, m) <= plus(3)).length;
@@ -67,7 +68,7 @@ function renderBudget() {
 
   const list = budgetCategories.some(c => !c.deleted);
   document.querySelector('#budget-empty').hidden = list;
-  document.querySelector('#new-entry').hidden = !list;
+  document.querySelector('#new-entry').hidden = document.querySelector('#new-receipt').hidden = !list;
   const before = moveMonth(m, -1);
   document.querySelector('#copy-plan').hidden = !list || liveCategories().some(c => planned(c, m)) || !liveCategories().some(c => planned(c, before));
 
@@ -135,6 +136,12 @@ function openEntry(e, preset = {}) {
   f.category.value = v.category_id ?? '';
   f.date.value = v.date ?? (m === thisMonth() ? plus(0) : `${m}-01`);
   f.note.value = v.note ?? '';
+  document.querySelector('#entry-items').hidden = !e?.items;
+  document.querySelector('#entry-items ul').replaceChildren(...(e?.items ?? []).map(i => {
+    const li = el('li', {});
+    li.append(el('span', { textContent: i.name }), el('small', { textContent: money(i.amount) }));
+    return li;
+  }));
   document.querySelector('#entry-delete').hidden = !e;
   document.querySelector('#entry').showModal();
 }
@@ -261,6 +268,7 @@ async function importBudget(file) {
 
 function initBudget() {
   budgetCategories.forEach(upgradeBudgetCategory);
+  budgetEntries.forEach(upgradeBudgetEntry);
   const q = s => document.querySelector(s);
   const step = n => { budgetMonth = moveMonth(shownMonth(), n); render(); };
   q('#budget-prev').onclick = () => step(-1);
@@ -294,7 +302,7 @@ function initBudget() {
   q('#entry-form').onsubmit = () => {
     const f = q('#entry-form').elements;
     let e = editingEntryId && budgetEntries.find(x => x.id === editingEntryId);
-    if (!e) budgetEntries.push(e = newBudgetItem());
+    if (!e) budgetEntries.push(e = upgradeBudgetEntry(newBudgetItem()));
     touchBudget(e, { category_id: f.category.value, amount: Number(f.amount.value), date: f.date.value, note: f.note.value.trim() });
     commitBudget();
   };

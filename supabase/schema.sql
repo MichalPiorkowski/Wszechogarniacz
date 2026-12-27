@@ -127,3 +127,24 @@ create trigger budget_categories_keep_newest before update on public.budget_cate
 drop trigger if exists budget_entries_keep_newest on public.budget_entries;
 create trigger budget_entries_keep_newest before update on public.budget_entries
   for each row execute function public.keep_newest();
+
+-- Paragony
+alter table public.budget_entries add column if not exists receipt text;
+alter table public.budget_entries add column if not exists items jsonb;
+create table if not exists public.budget_products (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 200),
+  category_id uuid not null,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.budget_products enable row level security;
+drop policy if exists "own budget products" on public.budget_products;
+create policy "own budget products" on public.budget_products for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.budget_products to authenticated;
+drop trigger if exists budget_products_keep_newest on public.budget_products;
+create trigger budget_products_keep_newest before update on public.budget_products
+  for each row execute function public.keep_newest();

@@ -39,7 +39,7 @@
 </section>
 <section id="budget" hidden>
 <div class="row"><button type="button" id="budget-prev" aria-label="Poprzedni miesiąc">‹</button><b id="budget-month"></b><button type="button" id="budget-next" aria-label="Następny miesiąc">›</button></div>
-<button type="button" class="wide" id="new-entry">+ Dodaj wpis</button>
+<div class="row tools"><button type="button" id="new-entry">+ Dodaj wpis</button><button type="button" id="new-receipt">🧾 Paragon</button></div>
 <p id="budget-empty">Zacznij od wczytania arkusza z budżetem albo dodaj pierwszą kategorię.</p>
 <div id="budget-cards"></div>
 <button type="button" class="wide" id="copy-plan">Skopiuj plan z poprzedniego miesiąca</button>
@@ -112,7 +112,30 @@
     <label>Kategoria <select name="category" required></select></label>
     <label>Data <input name="date" type="date" required></label>
     <label>Opis (opcjonalnie) <input name="note" maxlength="300" autocomplete="off"></label>
+    <details id="entry-items"><summary>Produkty z paragonu</summary><ul></ul></details>
     <div class="row"><button type="button" id="entry-cancel">Anuluj</button><button type="button" id="entry-delete">Usuń</button><button>Zapisz</button></div>
+  </form>
+</dialog>
+<dialog id="receipt">
+  <div id="receipt-input">
+    <b>Dodaj paragon</b>
+    <p>Biedronka: wybierz plik JSON. Lidl: wklej skopiowaną treść.</p>
+    <button type="button" class="wide" id="receipt-pick">Wybierz plik z Biedronki</button>
+    <input type="file" id="receipt-file" accept=".json,application/json" hidden>
+    <textarea id="receipt-text" rows="8" aria-label="Treść paragonu z Lidla" placeholder="Tu wklej paragon z Lidla"></textarea>
+    <p id="receipt-info" role="status"></p>
+    <div class="row"><button type="button" class="receipt-cancel">Anuluj</button><button type="button" id="receipt-read">Odczytaj</button></div>
+  </div>
+  <form method="dialog" id="receipt-form" class="sheet" hidden>
+    <b id="receipt-title"></b>
+    <p id="receipt-warning" class="warning"></p>
+    <div id="receipt-fresh">
+      <b id="receipt-new-title"></b>
+      <label>Ustaw wszystkim nowym <select id="receipt-bulk"></select></label>
+      <div id="receipt-new"></div>
+    </div>
+    <details id="receipt-known-box"><summary id="receipt-known-title"></summary><div id="receipt-known"></div></details>
+    <div class="row"><button type="button" class="receipt-cancel">Anuluj</button><button>Zapisz paragon</button></div>
   </form>
 </dialog>
 <dialog id="category">
@@ -146,6 +169,7 @@
 <script src="goals.js"></script>
 <script src="simkl.js"></script>
 <script src="budget.js"></script>
+<script src="receipts.js"></script>
 <script src="home.js"></script>
 <script src="app.js"></script>
 </body>
