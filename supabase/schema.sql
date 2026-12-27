@@ -52,3 +52,26 @@ grant select, insert, update on public.stock to authenticated;
 drop trigger if exists stock_keep_newest on public.stock;
 create trigger stock_keep_newest before update on public.stock
   for each row execute function public.keep_newest();
+
+-- Postanowienia
+create table if not exists public.resolutions (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null check (char_length(title) between 1 and 300),
+  category text not null check (category in ('finance','health','growth','daily')),
+  frequency text not null check (frequency in ('week','month','quarter','year')),
+  date_from date not null,
+  date_to date not null check (date_to >= date_from),
+  checks jsonb not null default '[]',
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.resolutions enable row level security;
+drop policy if exists "own resolutions" on public.resolutions;
+create policy "own resolutions" on public.resolutions for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.resolutions to authenticated;
+drop trigger if exists resolutions_keep_newest on public.resolutions;
+create trigger resolutions_keep_newest before update on public.resolutions
+  for each row execute function public.keep_newest();

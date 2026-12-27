@@ -39,16 +39,16 @@ button:disabled{opacity:.4}
 #status{font-size:.85rem;opacity:.7;margin:0;min-height:1.2em}
 header h1{flex:1;margin:12px 0}
 section>nav{flex-wrap:wrap}
-#new-product{width:100%;margin:10px 0}
+#new-product,.wide{width:100%;margin:10px 0}
 #products .name{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;min-width:0}
 #products .name span{overflow-wrap:anywhere}
 #products small{opacity:.7}
 #products li>button:not(.name){width:44px}
 #products .missing{color:#e5534b;background:#e5534b1a;border-radius:8px}
 #products .missing small{opacity:1}
-#product-form{flex-direction:column;margin:0}
-#product-form label{flex-direction:column;align-items:stretch;gap:2px;margin:0}
-#product-form label input{width:auto;height:auto}
+.sheet{flex-direction:column;margin:0}
+.sheet label{flex-direction:column;align-items:stretch;gap:2px;margin:0}
+.sheet label input{width:auto;height:auto}
 #products li{flex-wrap:wrap}
 .links{display:flex;flex-wrap:wrap;gap:4px 14px;flex-basis:100%;padding:0 10px;font-size:.85rem}
 .links a{color:var(--a)}
@@ -62,3 +62,12 @@ section>nav{flex-wrap:wrap}
 .tile span:last-child{font-size:.9rem;opacity:.8}
 .tile.alert{border-color:#e5534b;background:#e5534b1a}
 .tile.alert span:last-child{color:#e5534b;opacity:1;font-weight:600}
+#goal-list li{flex-wrap:wrap}
+#goal-list .name{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;min-width:0}
+#goal-list .name span{overflow-wrap:anywhere}
+#goal-list small{opacity:.7}
+#goal-list .due{background:#e5534b1a;border-radius:8px}
+#goal-list .due span,#goal-list .due small:nth-of-type(2){color:#e5534b;opacity:1;font-weight:600}
+#goal-list .finished{opacity:.55}
+.verify{display:flex;gap:8px;flex-basis:100%;padding:0 10px}
+.verify button{flex:1}

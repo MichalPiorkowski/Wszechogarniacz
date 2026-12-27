@@ -32,8 +32,13 @@
 <nav id="categories"></nav>
 <ul id="products"></ul>
 </section>
+<section id="goals" hidden>
+<button type="button" class="wide" id="new-goal">+ Dodaj postanowienie</button>
+<nav id="goal-categories"></nav>
+<ul id="goal-list"></ul>
+</section>
 <dialog id="product">
-  <form method="dialog" id="product-form">
+  <form method="dialog" id="product-form" class="sheet">
     <label>Produkt <input name="title" maxlength="200" autocomplete="off" required></label>
     <label>Kategoria <select name="category"></select></label>
     <label>Aktualna ilość <input name="qty" type="number" min="0" max="100000" step="any" inputmode="decimal" required></label>
@@ -52,6 +57,16 @@
   <button type="button" id="nodate">Usuń datę</button>
   <div class="row"><button type="button" id="cancel">Anuluj</button><button type="button" id="ok">OK</button></div>
 </dialog>
+<dialog id="goal">
+  <form method="dialog" id="goal-form" class="sheet">
+    <label>Postanowienie <input name="title" maxlength="300" autocomplete="off" required></label>
+    <label>Kategoria <select name="category"></select></label>
+    <label>Weryfikacja <select name="frequency"></select></label>
+    <label>Od <input name="date_from" type="date" required></label>
+    <label>Do <input name="date_to" type="date" required></label>
+    <div class="row"><button type="button" id="goal-cancel">Anuluj</button><button type="button" id="goal-delete">Usuń</button><button>Zapisz</button></div>
+  </form>
+</dialog>
 <dialog id="share">
   <b>Do którego produktu dodać link?</b>
   <p id="share-url"></p>
@@ -60,6 +75,7 @@
 </dialog>
 <script src="config.js"></script>
 <script src="stock.js"></script>
+<script src="goals.js"></script>
 <script src="home.js"></script>
 <script src="app.js"></script>
 </body>

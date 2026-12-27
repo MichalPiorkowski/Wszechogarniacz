@@ -1,0 +1,98 @@
+// Postanowienia: termin od-do, kategoria i cykliczna weryfikacja.
+const GOAL_CATEGORIES = { finance: 'Finanse', health: 'Zdrowie', growth: 'Rozwój', daily: 'Codzienność' };
+const FREQUENCIES = { week: { name: 'tygodniowo', days: 7 }, month: { name: 'miesięcznie', months: 1 }, quarter: { name: 'kwartalnie', months: 3 }, year: { name: 'rocznie', months: 12 } };
+let goals, goalCategory = 'all', editingGoal = null;
+
+const persistGoals = () => save('wsz.goals', goals);
+
+function addPeriod(date, frequency) {
+  const { days, months } = FREQUENCIES[frequency];
+  if (days) return plus(days, parse(date));
+  const d = parse(date);
+  // 31 stycznia + miesiąc = ostatni dzień lutego, nie początek marca
+  const last = new Date(d.getFullYear(), d.getMonth() + months + 1, 0).getDate();
+  return iso(new Date(d.getFullYear(), d.getMonth() + months, Math.min(d.getDate(), last)));
+}
+
+// data następnej weryfikacji; ostatnia wypada najpóźniej w dniu zakończenia, null = wszystko sprawdzone
+function nextCheck(g) {
+  const last = g.checks.at(-1)?.date;
+  if (last && last >= g.date_to) return null;
+  const next = addPeriod(last ?? g.date_from, g.frequency);
+  return next < g.date_to ? next : g.date_to;
+}
+const isDue = g => { const n = nextCheck(g); return n !== null && n <= plus(0); };
+const shortDate = d => parse(d).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', year: 'numeric' });
+
+function changeGoal(g, patch) {
+  Object.assign(g, patch, { updated_at: new Date().toISOString(), dirty: true });
+  persistGoals(); render(); sync();
+}
+
+function verify(g, ok) {
+  changeGoal(g, { checks: [...g.checks.filter(c => c.date !== plus(0)), { date: plus(0), ok }] });
+}
+
+function renderGoals() {
+  document.querySelector('#goal-categories').replaceChildren(...Object.entries({ all: 'Wszystko', ...GOAL_CATEGORIES }).map(([id, name]) => {
+    const b = el('button', { type: 'button', textContent: name, onclick: () => { goalCategory = id; render(); } });
+    b.setAttribute('aria-pressed', goalCategory === id);
+    return b;
+  }));
+  const rank = g => isDue(g) ? 0 : nextCheck(g) ? 1 : 2;
+  const visible = goals.filter(g => !g.deleted && (goalCategory === 'all' || g.category === goalCategory))
+    .sort((a, b) => rank(a) - rank(b) || (nextCheck(a) ?? a.date_to).localeCompare(nextCheck(b) ?? b.date_to));
+  document.querySelector('#goal-list').replaceChildren(...visible.map(g => {
+    const due = isDue(g), next = nextCheck(g), last = g.checks.at(-1);
+    const li = el('li', { className: due ? 'due' : next ? '' : 'finished' });
+    const name = el('button', { type: 'button', className: 'name', onclick: () => openGoal(g) });
+    name.append(el('span', { textContent: g.title }),
+      el('small', { textContent: `${GOAL_CATEGORIES[g.category]} · ${FREQUENCIES[g.frequency].name} · ${shortDate(g.date_from)} – ${shortDate(g.date_to)}` }),
+      el('small', { textContent: due ? 'Czas na weryfikację' : next ? `Następna weryfikacja: ${shortDate(next)}` : 'Zakończone' }));
+    if (last) name.append(el('small', { textContent: `Ostatnio (${shortDate(last.date)}): ${last.ok ? 'dobrze' : 'słabo'} · dobrze ${g.checks.filter(c => c.ok).length} z ${g.checks.length}` }));
+    li.append(name);
+    if (due) {
+      const row = el('div', { className: 'verify' });
+      row.append(el('button', { type: 'button', textContent: '✓ Idzie dobrze', onclick: () => verify(g, true) }),
+        el('button', { type: 'button', textContent: '✗ Słabo', onclick: () => verify(g, false) }));
+      li.append(row);
+    }
+    return li;
+  }));
+}
+
+function openGoal(g) {
+  editingGoal = g;
+  const f = document.querySelector('#goal-form').elements;
+  f.title.value = g?.title ?? '';
+  f.category.value = g?.category ?? (goalCategory === 'all' ? 'finance' : goalCategory);
+  f.frequency.value = g?.frequency ?? 'month';
+  f.date_from.value = g?.date_from ?? plus(0);
+  f.date_to.value = g?.date_to ?? `${new Date().getFullYear()}-12-31`;
+  f.date_to.min = f.date_from.value;
+  document.querySelector('#goal-delete').hidden = !g;
+  document.querySelector('#goal').showModal();
+}
+
+function initGoals() {
+  const dialog = document.querySelector('#goal');
+  const form = document.querySelector('#goal-form');
+  const f = form.elements;
+  const options = entries => entries.map(([v, n]) => el('option', { value: v, textContent: n }));
+  f.category.append(...options(Object.entries(GOAL_CATEGORIES)));
+  f.frequency.append(...options(Object.entries(FREQUENCIES).map(([v, x]) => [v, x.name])));
+  f.date_from.onchange = () => { f.date_to.min = f.date_from.value; };
+  document.querySelector('#new-goal').onclick = () => openGoal(null);
+  document.querySelector('#goal-cancel').onclick = () => dialog.close();
+  document.querySelector('#goal-delete').onclick = () => {
+    if (!confirm(`Usunąć postanowienie „${editingGoal.title}”?`)) return;
+    dialog.close(); changeGoal(editingGoal, { deleted: true });
+  };
+  form.onsubmit = () => {
+    const title = f.title.value.trim();
+    if (!title) return;
+    let g = editingGoal && goals.find(x => x.id === editingGoal.id);
+    if (!g) { g = { id: crypto.randomUUID(), checks: [], deleted: false, created_at: new Date().toISOString() }; goals.push(g); }
+    changeGoal(g, { title, category: f.category.value, frequency: f.frequency.value, date_from: f.date_from.value, date_to: f.date_to.value });
+  };
+}

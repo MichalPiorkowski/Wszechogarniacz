@@ -1,4 +1,4 @@
-// Ekran główny z kafelkami i przechodzenie między modułami (adres: #todo, #stock).
+// Ekran główny z kafelkami i przechodzenie między modułami (adres: #todo, #stock, #goals).
 // Nowy moduł = kolejny wpis tutaj i sekcja o tym samym id w index.html.
 const MODULES = {
   todo: {
@@ -13,6 +13,16 @@ const MODULES = {
     info: () => {
       const n = stock.filter(p => !p.deleted && missing(p)).length;
       return n ? { text: `${n} ${plural(n, 'produkt', 'produkty', 'produktów')} do uzupełnienia`, alert: true } : { text: 'Zapasy uzupełnione' };
+    }
+  },
+  goals: {
+    name: 'Postanowienia', icon: '🎯',
+    info: () => {
+      const all = goals.filter(g => !g.deleted);
+      const due = all.filter(isDue).length;
+      if (due) return { text: `${due} do weryfikacji`, alert: true };
+      const active = all.filter(g => nextCheck(g)).length;
+      return { text: active ? `${active} ${plural(active, 'aktywne', 'aktywne', 'aktywnych')}` : 'Brak aktywnych' };
     }
   }
 };
