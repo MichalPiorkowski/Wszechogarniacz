@@ -23,6 +23,7 @@ const plus = (n, from = new Date()) => iso(new Date(from.getFullYear(), from.get
 // zadania zapisane przed wprowadzeniem dat
 function upgrade(t) {
   if (t.due === undefined) t.due = null;
+  t.repeat_every ??= null;
   if (!t.due && t.bucket !== 'backlog') t.due = plus(t.bucket === 'week' ? 6 : 0, new Date(t.created_at));
   return t;
 }
@@ -35,6 +36,26 @@ function inTab(t, id) {
   if (id === 'today') return t.due === today;
   if (id === 'week') return t.due <= end;
   return id === 'later' && t.due > end;
+}
+
+const REPEATS = { day: 'codziennie', '2days': 'co 2 dni', week: 'co tydzień', month: 'co miesiąc' };
+const nextDue = every => every === 'month' ? addPeriod(plus(0), 'month') : plus({ day: 1, '2days': 2, week: 7 }[every]);
+// id następnego zadania wynika z poprzedniego, więc dwa urządzenia offline nie utworzą duplikatu
+const nextId = id => id.slice(0, 24) + ((parseInt(id.slice(24), 16) + 1) % 2 ** 48).toString(16).padStart(12, '0');
+
+function setDone(t, done) {
+  if (t.repeat_every) {
+    const id = nextId(t.id);
+    let next = tasks.find(x => x.id === id);
+    if (done && (!next || next.deleted)) {
+      if (!next) tasks.push(next = { id, created_at: new Date().toISOString() });
+      Object.assign(next, { title: t.title, bucket: 'week', due: nextDue(t.repeat_every), repeat_every: t.repeat_every, done: false, deleted: false, updated_at: new Date().toISOString(), dirty: true });
+    } else if (!done && next && !next.done && !next.deleted) {
+      // cofnięte odhaczenie usuwa też utworzone przez nie zadanie
+      Object.assign(next, { deleted: true, updated_at: new Date().toISOString(), dirty: true });
+    }
+  }
+  change(t, { done });
 }
 
 function label(due, backlog) {
@@ -66,6 +87,7 @@ function drawPicker() {
   }
   $('#days').replaceChildren(...cells);
   $('#backlog').checked = picking.backlog;
+  $('#repeat').value = picking.repeat ?? '';
   $('#nodate').hidden = !(picking.backlog && due);
   $('#ok').disabled = !due && !picking.backlog;
 }
@@ -91,19 +113,19 @@ function render() {
     .sort((a, b) => a.done - b.done || (a.due || '9999').localeCompare(b.due || '9999') || Date.parse(a.created_at) - Date.parse(b.created_at));
   $('#list').replaceChildren(...visible.map(t => {
     const li = el('li', { className: t.done ? 'done' : '' });
-    const check = el('input', { type: 'checkbox', checked: t.done, ariaLabel: 'Zrobione', onchange: () => change(t, { done: check.checked }) });
+    const check = el('input', { type: 'checkbox', checked: t.done, ariaLabel: 'Zrobione', onchange: () => setDone(t, check.checked) });
     const backlog = t.bucket === 'backlog';
     const date = el('button', {
-      textContent: label(t.due, backlog) || 'Bez daty', ariaLabel: 'Zmień datę',
+      textContent: (t.repeat_every ? '🔁 ' : '') + (label(t.due, backlog) || 'Bez daty'), ariaLabel: 'Zmień datę',
       className: !t.done && !backlog && t.due < plus(0) ? 'date late' : 'date',
-      onclick: () => openPicker({ due: t.due, backlog }, v => change(t, { due: v.due, bucket: v.backlog ? 'backlog' : 'week' }))
+      onclick: () => openPicker({ due: t.due, backlog, repeat: t.repeat_every }, v => change(t, { due: v.due, bucket: v.backlog ? 'backlog' : 'week', repeat_every: v.repeat }))
     });
     const del = el('button', { textContent: '✕', ariaLabel: 'Usuń', onclick: () => change(t, { deleted: true }) });
     li.append(check, el('span', { textContent: t.title }), date, del);
     return li;
   }));
   const next = fresh();
-  $('#when').textContent = '📅 ' + label(next.due, next.backlog);
+  $('#when').textContent = '📅 ' + label(next.due, next.backlog) + (next.repeat ? ` · 🔁 ${REPEATS[next.repeat]}` : '');
   renderStock();
   renderGoals();
   renderHome();
@@ -130,7 +152,7 @@ async function auth(grant, data) {
 
 // jedna kolekcja = tabela w Supabase + jej lokalna kopia
 const COLLECTIONS = [
-  { table: 'tasks', columns: 'id,title,bucket,due,done,deleted,created_at,updated_at', get: () => tasks, set: v => { tasks = v; persist(); }, upgrade },
+  { table: 'tasks', columns: 'id,title,bucket,due,repeat_every,done,deleted,created_at,updated_at', get: () => tasks, set: v => { tasks = v; persist(); }, upgrade },
   { table: 'stock', columns: 'id,name,category,unit,qty,target,promo_url,promo_price,promo_until,deleted,created_at,updated_at', get: () => stock, set: v => { stock = v; persistStock(); }, upgrade: upgradeProduct },
   { table: 'resolutions', columns: 'id,title,category,frequency,check_day,date_from,date_to,checks,deleted,created_at,updated_at', get: () => goals, set: v => { goals = v; persistGoals(); }, upgrade: upgradeGoal }
 ];
@@ -187,8 +209,8 @@ $('#add').onsubmit = e => {
   e.preventDefault();
   const title = e.target.elements.title;
   if (!title.value.trim()) return;
-  const { due, backlog } = fresh();
-  const t = { id: crypto.randomUUID(), title: title.value.trim(), bucket: backlog ? 'backlog' : 'week', due, done: false, deleted: false, created_at: new Date().toISOString() };
+  const { due, backlog, repeat = null } = fresh();
+  const t = { id: crypto.randomUUID(), title: title.value.trim(), bucket: backlog ? 'backlog' : 'week', due, repeat_every: repeat, done: false, deleted: false, created_at: new Date().toISOString() };
   tasks.push(t); title.value = ''; draft = null;
   change(t, {});
 };
@@ -196,9 +218,11 @@ $('#when').onclick = () => openPicker(fresh(), v => { draft = v; render(); });
 $('#prev').onclick = () => { picking.month = new Date(picking.month.getFullYear(), picking.month.getMonth() - 1, 1); drawPicker(); };
 $('#next').onclick = () => { picking.month = new Date(picking.month.getFullYear(), picking.month.getMonth() + 1, 1); drawPicker(); };
 $('#backlog').onchange = e => { picking.backlog = e.target.checked; drawPicker(); };
+$('#repeat').append(el('option', { value: '', textContent: 'nie powtarzaj' }), ...Object.entries(REPEATS).map(([v, n]) => el('option', { value: v, textContent: n })));
+$('#repeat').onchange = e => { picking.repeat = e.target.value || null; };
 $('#nodate').onclick = () => { picking.due = null; drawPicker(); };
 $('#cancel').onclick = () => $('#picker').close();
-$('#ok').onclick = () => { $('#picker').close(); picking.apply({ due: picking.due, backlog: picking.backlog }); };
+$('#ok').onclick = () => { $('#picker').close(); picking.apply({ due: picking.due, backlog: picking.backlog, repeat: picking.repeat || null }); };
 $('#account').onclick = () => {
   if (!session) { $('#login').hidden = !$('#login').hidden; return; }
   if (COLLECTIONS.some(c => c.get().some(t => t.dirty))) return status('Są niezsynchronizowane zmiany. Wyloguj po synchronizacji.');

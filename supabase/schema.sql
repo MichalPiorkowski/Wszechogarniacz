@@ -12,6 +12,7 @@ alter table public.tasks add column if not exists due date;
 update public.tasks
   set due = (created_at at time zone 'Europe/Warsaw')::date + case bucket when 'week' then 6 else 0 end
   where due is null and bucket <> 'backlog';
+alter table public.tasks add column if not exists repeat_every text check (repeat_every in ('day','2days','week','month'));
 alter table public.tasks enable row level security;
 drop policy if exists "own tasks" on public.tasks;
 create policy "own tasks" on public.tasks for all to authenticated
