@@ -31,10 +31,10 @@ tasks.forEach(upgrade);
 
 function inTab(t, id) {
   if (t.bucket === 'backlog') return id === 'backlog';
-  const today = plus(0), end = plus(6);
+  const today = plus(0), end = plus(7);
   if (t.due < today) return id === 'today' && (!t.done || iso(new Date(t.updated_at)) === today);
   if (id === 'today') return t.due === today;
-  if (id === 'week') return t.due <= end;
+  if (id === 'week') return t.due > today && t.due <= end; // bez dzisiejszych i zaległych
   return id === 'later' && t.due > end;
 }
 
@@ -64,7 +64,7 @@ function label(due, backlog) {
   return backlog ? (date ? `Backlog · ${date}` : 'Backlog') : date;
 }
 
-const fresh = () => draft ?? (tab === 'backlog' ? { due: null, backlog: true } : { due: plus(tab === 'later' ? 7 : 0), backlog: false });
+const fresh = () => draft ?? (tab === 'backlog' ? { due: null, backlog: true } : { due: plus({ week: 1, later: 8 }[tab] ?? 0), backlog: false });
 
 function openPicker(value, apply) {
   picking = { ...value, month: parse(value.due || plus(0)), apply };
@@ -81,7 +81,7 @@ function drawPicker() {
   for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
     const day = iso(new Date(y, m, d));
     const b = el('button', { type: 'button', textContent: d, onclick: () => { picking.due = day; drawPicker(); } });
-    b.className = [day === plus(0) && 'today', day >= plus(0) && day <= plus(6) && 'soon'].filter(Boolean).join(' ');
+    b.className = [day === plus(0) && 'today', day > plus(0) && day <= plus(7) && 'soon'].filter(Boolean).join(' ');
     b.setAttribute('aria-pressed', day === due);
     cells.push(b);
   }
