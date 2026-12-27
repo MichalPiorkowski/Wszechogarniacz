@@ -41,6 +41,9 @@ create table if not exists public.stock (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.stock add column if not exists promo_url text;
+alter table public.stock add column if not exists promo_price numeric;
+alter table public.stock add column if not exists promo_until date;
 alter table public.stock enable row level security;
 drop policy if exists "own stock" on public.stock;
 create policy "own stock" on public.stock for all to authenticated

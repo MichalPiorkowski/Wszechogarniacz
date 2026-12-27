@@ -4,6 +4,27 @@ const CATEGORIES = { chemia: 'Chemia', food: 'Spożywcze', other: 'Inne' };
 let category = 'all', editing = null, module_ = 'todo';
 
 const persistStock = () => save('wsz.stock', stock);
+
+const SEARCH = {
+  Pepper: q => `https://www.pepper.pl/search?q=${encodeURIComponent(q)}`,
+  Blix: q => `https://blix.pl/szukaj/?szukaj=${encodeURIComponent(q)}`
+};
+
+function upgradeProduct(p) {
+  p.promo_url ??= null; p.promo_price ??= null; p.promo_until ??= null;
+  return p;
+}
+// tylko adresy http(s); wszystko inne (np. javascript:) odrzucamy
+const safeUrl = s => { try { const u = new URL(s); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
+const hasPromo = p => Boolean(p.promo_url || p.promo_price != null || p.promo_until) && !(p.promo_until && p.promo_until < plus(0));
+const extLink = (text, href, className = '') => el('a', { textContent: text, href, className, target: '_blank', rel: 'noopener noreferrer' });
+
+function promoText(p) {
+  return ['Promocja',
+    p.promo_price != null && `${Number(p.promo_price).toLocaleString('pl-PL', { minimumFractionDigits: 2 })} zł`,
+    p.promo_until && `do ${parse(p.promo_until).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}`
+  ].filter(Boolean).join(' ');
+}
 const missing = p => Number(p.qty) < Number(p.target);
 const round = n => Math.round(n * 1000) / 1000;
 
@@ -38,11 +59,18 @@ function renderStock() {
     li.append(name,
       el('button', { type: 'button', textContent: '−', ariaLabel: 'Zmniejsz ilość', onclick: () => step(-1) }),
       el('button', { type: 'button', textContent: '+', ariaLabel: 'Zwiększ ilość', onclick: () => step(1) }));
+    const links = el('div', { className: 'links' });
+    if (hasPromo(p)) {
+      const url = safeUrl(p.promo_url);
+      links.append(url ? extLink(`${promoText(p)} ↗`, url, 'promo') : el('span', { className: 'promo', textContent: promoText(p) }));
+    }
+    links.append(...Object.entries(SEARCH).map(([n, make]) => extLink(`Szukaj: ${n}`, make(p.name))));
+    li.append(links);
     return li;
   }));
 }
 
-function openProduct(p) {
+function openProduct(p, sharedUrl) {
   editing = p;
   const f = document.querySelector('#product-form').elements;
   f.title.value = p?.name ?? '';
@@ -50,11 +78,35 @@ function openProduct(p) {
   f.qty.value = p?.qty ?? '';
   f.target.value = p?.target ?? '';
   f.unit.value = p?.unit ?? 'szt.';
+  // nieaktualnej promocji nie pokazujemy też w formularzu
+  const promo = p && hasPromo(p) && !sharedUrl;
+  f.promo_url.value = sharedUrl ?? (promo ? p.promo_url ?? '' : '');
+  f.promo_price.value = promo ? p.promo_price ?? '' : '';
+  f.promo_until.value = promo ? p.promo_until ?? '' : '';
   document.querySelector('#product-delete').hidden = !p;
   document.querySelector('#product').showModal();
 }
 
+// link wysłany do aplikacji przez androidowe „Udostępnij”
+function receiveShare() {
+  const q = new URLSearchParams(location.search);
+  if (!['title', 'text', 'url'].some(k => q.has(k))) return;
+  history.replaceState(null, '', location.pathname);
+  const found = [q.get('url'), q.get('text'), q.get('title')].join(' ').match(/https?:\/\/\S+/);
+  const url = found && safeUrl(found[0]);
+  module_ = 'stock';
+  const products = stock.filter(p => !p.deleted).sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+  if (!url || !products.length) return alert(url ? 'Najpierw dodaj produkt w Magazynie.' : 'W udostępnionej treści nie ma linku.');
+  const dialog = document.querySelector('#share');
+  document.querySelector('#share-url').textContent = url;
+  document.querySelector('#share-list').replaceChildren(...products.map(p =>
+    el('button', { type: 'button', textContent: p.name, onclick: () => { dialog.close(); openProduct(p, url); } })));
+  dialog.showModal();
+}
+
 function initStock() {
+  stock.forEach(upgradeProduct);
+  document.querySelector('#share-cancel').onclick = () => document.querySelector('#share').close();
   const dialog = document.querySelector('#product');
   const form = document.querySelector('#product-form');
   form.elements.category.append(...Object.entries(CATEGORIES).map(([v, n]) => el('option', { value: v, textContent: n })));
@@ -71,7 +123,8 @@ function initStock() {
     if (!name) return;
     let p = editing && stock.find(x => x.id === editing.id);
     if (!p) { p = { id: crypto.randomUUID(), deleted: false, created_at: new Date().toISOString() }; stock.push(p); }
-    changeProduct(p, { name, category: f.category.value, unit: f.unit.value, qty: Number(f.qty.value), target: Number(f.target.value) });
+    changeProduct(p, { name, category: f.category.value, unit: f.unit.value, qty: Number(f.qty.value), target: Number(f.target.value),
+      promo_url: safeUrl(f.promo_url.value), promo_price: f.promo_price.value === '' ? null : Number(f.promo_price.value), promo_until: f.promo_until.value || null });
   };
 }
 

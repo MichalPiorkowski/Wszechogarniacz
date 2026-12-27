@@ -128,7 +128,7 @@ async function auth(grant, data) {
 // jedna kolekcja = tabela w Supabase + jej lokalna kopia
 const COLLECTIONS = [
   { table: 'tasks', columns: 'id,title,bucket,due,done,deleted,created_at,updated_at', get: () => tasks, set: v => { tasks = v; persist(); }, upgrade },
-  { table: 'stock', columns: 'id,name,category,unit,qty,target,deleted,created_at,updated_at', get: () => stock, set: v => { stock = v; persistStock(); }, upgrade: p => p }
+  { table: 'stock', columns: 'id,name,category,unit,qty,target,promo_url,promo_price,promo_until,deleted,created_at,updated_at', get: () => stock, set: v => { stock = v; persistStock(); }, upgrade: upgradeProduct }
 ];
 
 async function syncTable({ table, columns, get, set, upgrade }) {
@@ -211,4 +211,5 @@ addEventListener('online', sync);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); sync(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 initStock();
+receiveShare();
 render(); sync();
