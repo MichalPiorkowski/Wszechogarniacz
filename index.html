@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><button type="button" id="back" aria-label="Wróć do ekranu głównego" hidden>←</button><h1 id="heading">Wszechogarniacz</h1><button id="account" hidden></button></header>
+<header><button type="button" id="back" aria-label="Wróć do ekranu głównego" hidden>←</button><button type="button" id="menu" aria-label="Menu modułów" aria-controls="side" aria-expanded="false" hidden>☰</button><h1 id="heading">Wszechogarniacz</h1><button id="account" hidden></button></header>
 <p id="status" role="status"></p>
 <form id="login" hidden>
   <input name="email" type="email" placeholder="E-mail" autocomplete="username" required>
@@ -19,6 +19,7 @@
 </form>
 <main id="home"></main>
 <div id="layout">
+<div id="shade"></div>
 <nav id="side" aria-label="Moduły" hidden></nav>
 <div id="content">
 <section id="todo" hidden>

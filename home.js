@@ -35,15 +35,27 @@ function plural(n, one, few, many) {
   return n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
 }
 
+function toggleMenu(show) {
+  document.body.classList.toggle('menu-open', show);
+  document.querySelector('#menu').setAttribute('aria-expanded', show);
+}
+document.querySelector('#menu').onclick = () => toggleMenu(!document.body.classList.contains('menu-open'));
+document.querySelector('#shade').onclick = () => toggleMenu(false);
+addEventListener('keydown', e => { if (e.key === 'Escape') toggleMenu(false); });
+
 // pasek po lewej: przełączanie modułów bez wracania na ekran główny
 function renderSide(open) {
   $('#side').hidden = !open;
+  $('#menu').hidden = !open;
+  // kropka na ☰, gdy inny moduł wymaga uwagi
+  $('#menu').className = Object.entries(MODULES).some(([id, m]) => id !== open && m.info().alert) ? 'alert' : '';
+  if (!open) toggleMenu(false);
   if (!open) return;
   $('#side').replaceChildren(...Object.entries(MODULES).map(([id, m]) => {
     const { text, alert } = m.info();
     const link = el('a', { href: `#${id}`, className: alert ? 'alert' : '', title: text, onclick: e => {
       // zamiana wpisu w historii: „Wstecz” nadal prowadzi na ekran główny
-      e.preventDefault(); location.replace(`#${id}`);
+      e.preventDefault(); toggleMenu(false); location.replace(`#${id}`);
     } });
     if (id === open) link.setAttribute('aria-current', 'page');
     link.append(el('span', { textContent: m.icon, ariaHidden: 'true' }), el('small', { textContent: m.name }));
@@ -73,6 +85,7 @@ document.querySelector('#back').onclick = () => {
 };
 addEventListener('hashchange', () => {
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  toggleMenu(false);
   if (!currentModule()) openedFromHome = false;
   render(); scrollTo(0, 0); sync();
 });
