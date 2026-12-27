@@ -1,6 +1,7 @@
 // Funkcja Supabase „intervals”: zaplanowane treningi z kalendarza Intervals.icu (tam wysyła je RestOrTrain).
 // Tylko odczyt, tylko dla właściciela.
-// Sekrety (Supabase → Edge Functions → Secrets): INTERVALS_API_KEY, OWNER_EMAIL.
+// Sekrety (Supabase → Edge Functions → Secrets): INTERVALS_API_KEY, OWNER_EMAIL,
+// opcjonalnie INTERVALS_ATHLETE_ID (np. i12345, widoczny obok klucza w Developer Settings).
 const CORS = {
   'Access-Control-Allow-Origin': '*', // i tak wymagane jest zalogowanie właściciela
   'Access-Control-Allow-Headers': 'authorization, apikey, content-type',
@@ -23,11 +24,15 @@ async function readPlan(dates) {
   const key = Deno.env.get('INTERVALS_API_KEY')?.trim();
   if (!key) throw fail(500, 'Brak sekretu INTERVALS_API_KEY.');
   const sorted = [...dates].sort();
-  // „0” oznacza właściciela klucza
-  const res = await fetch(`https://intervals.icu/api/v1/athlete/0/events?oldest=${sorted[0]}&newest=${sorted[sorted.length - 1]}`, {
+  // zawodnik 0 oznacza właściciela klucza, ale można też podać identyfikator wprost
+  const athlete = Deno.env.get('INTERVALS_ATHLETE_ID')?.trim() || '0';
+  const res = await fetch(`https://intervals.icu/api/v1/athlete/${encodeURIComponent(athlete)}/events?oldest=${sorted[0]}&newest=${sorted[sorted.length - 1]}`, {
     headers: { Authorization: `Basic ${btoa(`API_KEY:${key}`)}`, Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; Wszechogarniacz)' }
   });
-  if (!res.ok) throw fail(502, `Intervals.icu odmówił (${res.status}). Sprawdź klucz.`);
+  if (!res.ok) {
+    const why = (await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 150);
+    throw fail(502, `Intervals.icu odmówił (${res.status}, zawodnik ${athlete}): ${why}`);
+  }
   const events = await res.json();
   if (!Array.isArray(events)) throw fail(502, `Nieznany format (plan): ${Object.keys(events ?? {}).join(', ')}`);
   const days = Object.fromEntries(dates.map(d => [d, []]));
