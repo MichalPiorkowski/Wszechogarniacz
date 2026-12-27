@@ -1,6 +1,6 @@
 // Budżet: kategorie z planem na każdy miesiąc, wpisy (wydatki i przychody) oraz płatności z terminem.
 // Kategorie i kwoty są tylko w bazie użytkownika. Nie wpisuj ich tutaj: repozytorium jest publiczne.
-const BUDGET_KINDS = { expense: 'Wydatek', income: 'Przychód' };
+const BUDGET_KINDS = { expense: 'Koszt', income: 'Przychód' };
 const INCOME_GROUP = 'Przychody';
 const DUE_DAYS = { 5: 'do 5.', 10: 'do 10.', 31: 'do końca miesiąca' };
 let budgetCategories, budgetEntries, budgetMonth = null, editingCategoryId = null, editingEntryId = null;
@@ -117,9 +117,9 @@ function renderBudget() {
     }));
 }
 
-function fillCategorySelect(select) {
+function fillCategorySelect(select, kind) {
   const groups = new Map();
-  for (const c of [...liveCategories('expense'), ...liveCategories('income')]) {
+  for (const c of liveCategories(kind)) {
     if (!groups.has(c.group_name)) groups.set(c.group_name, el('optgroup', { label: c.group_name }));
     groups.get(c.group_name).append(el('option', { value: c.id, textContent: c.name }));
   }
@@ -129,7 +129,8 @@ function fillCategorySelect(select) {
 function openEntry(e, preset = {}) {
   editingEntryId = e?.id ?? null;
   const f = document.querySelector('#entry-form').elements, v = e ?? preset, m = shownMonth();
-  fillCategorySelect(f.category);
+  f.kind.value = budgetCategories.find(c => c.id === v.category_id)?.kind ?? 'expense';
+  fillCategorySelect(f.category, f.kind.value);
   f.amount.value = v.amount ?? '';
   f.category.value = v.category_id ?? '';
   f.date.value = v.date ?? (m === thisMonth() ? plus(0) : `${m}-01`);
@@ -281,6 +282,9 @@ function initBudget() {
     e.target.value = '';
   };
 
+  const ef = q('#entry-form').elements;
+  ef.kind.append(...Object.entries(BUDGET_KINDS).map(([value, textContent]) => el('option', { value, textContent })));
+  ef.kind.onchange = () => fillCategorySelect(ef.category, ef.kind.value);
   q('#entry-cancel').onclick = () => q('#entry').close();
   q('#entry-delete').onclick = () => {
     if (!confirm('Usunąć ten wpis?')) return;
