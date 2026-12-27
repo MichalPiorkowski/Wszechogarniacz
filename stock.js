@@ -1,7 +1,7 @@
 // Magazyn: produkty z aktualną ilością i oczekiwanym zapasem.
 // Korzysta z funkcji z app.js (load, save, el, sync), wywoływanych dopiero po jego załadowaniu.
 const CATEGORIES = { chemia: 'Chemia', food: 'Spożywcze', other: 'Inne' };
-let category = 'all', editing = null, module_ = 'todo';
+let category = 'all', editing = null;
 
 const persistStock = () => save('wsz.stock', stock);
 
@@ -35,14 +35,6 @@ function changeProduct(p, patch) {
 
 function renderStock() {
   const all = stock.filter(p => !p.deleted);
-  const count = all.filter(missing).length;
-  document.querySelectorAll('#modules button').forEach(b => {
-    b.setAttribute('aria-pressed', b.dataset.module === module_);
-    if (b.dataset.module === 'stock') b.textContent = count ? `Magazyn (${count} ⚠)` : 'Magazyn';
-  });
-  document.querySelector('#todo').hidden = module_ !== 'todo';
-  document.querySelector('#stock').hidden = module_ !== 'stock';
-
   document.querySelector('#categories').replaceChildren(...Object.entries({ all: 'Wszystko', ...CATEGORIES }).map(([id, name]) => {
     const b = el('button', { type: 'button', textContent: name, onclick: () => { category = id; render(); } });
     b.setAttribute('aria-pressed', category === id);
@@ -94,7 +86,7 @@ function receiveShare() {
   history.replaceState(null, '', location.pathname);
   const found = [q.get('url'), q.get('text'), q.get('title')].join(' ').match(/https?:\/\/\S+/);
   const url = found && safeUrl(found[0]);
-  module_ = 'stock';
+  history.replaceState(null, '', '#stock'); // bez zdarzenia hashchange, które zamknęłoby okno
   const products = stock.filter(p => !p.deleted).sort((a, b) => a.name.localeCompare(b.name, 'pl'));
   if (!url || !products.length) return alert(url ? 'Najpierw dodaj produkt w Magazynie.' : 'W udostępnionej treści nie ma linku.');
   const dialog = document.querySelector('#share');
@@ -110,7 +102,6 @@ function initStock() {
   const dialog = document.querySelector('#product');
   const form = document.querySelector('#product-form');
   form.elements.category.append(...Object.entries(CATEGORIES).map(([v, n]) => el('option', { value: v, textContent: n })));
-  document.querySelectorAll('#modules button').forEach(b => { b.onclick = () => { module_ = b.dataset.module; render(); }; });
   document.querySelector('#new-product').onclick = () => openProduct(null);
   document.querySelector('#product-cancel').onclick = () => dialog.close();
   document.querySelector('#product-delete').onclick = () => {

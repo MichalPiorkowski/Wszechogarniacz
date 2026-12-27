@@ -1,0 +1,51 @@
+// Ekran główny z kafelkami i przechodzenie między modułami (adres: #todo, #stock).
+// Nowy moduł = kolejny wpis tutaj i sekcja o tym samym id w index.html.
+const MODULES = {
+  todo: {
+    name: 'To-do', icon: '✅',
+    info: () => {
+      const n = tasks.filter(t => !t.deleted && !t.done && inTab(t, 'today')).length;
+      return n ? { text: `Na dziś: ${n} ${plural(n, 'zadanie', 'zadania', 'zadań')}` } : { text: 'Na dziś nic do zrobienia' };
+    }
+  },
+  stock: {
+    name: 'Magazyn', icon: '📦',
+    info: () => {
+      const n = stock.filter(p => !p.deleted && missing(p)).length;
+      return n ? { text: `${n} ${plural(n, 'produkt', 'produkty', 'produktów')} do uzupełnienia`, alert: true } : { text: 'Zapasy uzupełnione' };
+    }
+  }
+};
+
+let openedFromHome = false;
+const currentModule = () => { const id = location.hash.slice(1); return Object.hasOwn(MODULES, id) ? id : null; };
+
+function plural(n, one, few, many) {
+  if (n === 1) return one;
+  return n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
+}
+
+function renderHome() {
+  const open = currentModule();
+  $('#home').hidden = Boolean(open);
+  $('#back').hidden = !open;
+  $('#heading').textContent = open ? MODULES[open].name : 'Wszechogarniacz';
+  for (const id of Object.keys(MODULES)) document.getElementById(id).hidden = id !== open;
+  $('#home').replaceChildren(...Object.entries(MODULES).map(([id, m]) => {
+    const { text, alert } = m.info();
+    const tile = el('a', { href: `#${id}`, className: alert ? 'tile alert' : 'tile', onclick: () => { openedFromHome = true; } });
+    tile.append(el('span', { className: 'icon', textContent: m.icon, ariaHidden: 'true' }), el('b', { textContent: m.name }), el('span', { textContent: text }));
+    return tile;
+  }));
+}
+
+// „←” cofa w historii, więc działa tak samo jak przycisk Wstecz w telefonie
+document.querySelector('#back').onclick = () => {
+  if (openedFromHome) history.back();
+  else { history.replaceState(null, '', location.pathname); render(); }
+};
+addEventListener('hashchange', () => {
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  if (!currentModule()) openedFromHome = false;
+  render(); scrollTo(0, 0); sync();
+});

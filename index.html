@@ -10,18 +10,15 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1>Wszechogarniacz</h1><button id="account" hidden></button></header>
-<nav id="modules">
-  <button type="button" data-module="todo">To-do</button>
-  <button type="button" data-module="stock">Magazyn</button>
-</nav>
+<header><button type="button" id="back" aria-label="Wróć do ekranu głównego" hidden>←</button><h1 id="heading">Wszechogarniacz</h1><button id="account" hidden></button></header>
 <p id="status" role="status"></p>
 <form id="login" hidden>
   <input name="email" type="email" placeholder="E-mail" autocomplete="username" required>
   <input name="password" type="password" placeholder="Hasło" autocomplete="current-password" required>
   <button>Zaloguj</button>
 </form>
-<section id="todo">
+<main id="home"></main>
+<section id="todo" hidden>
 <nav id="tabs"></nav>
 <form id="add">
   <input name="title" placeholder="Nowe zadanie" maxlength="500" autocomplete="off" required>
@@ -63,6 +60,7 @@
 </dialog>
 <script src="config.js"></script>
 <script src="stock.js"></script>
+<script src="home.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

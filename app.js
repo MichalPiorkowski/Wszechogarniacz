@@ -104,6 +104,7 @@ function render() {
   const next = fresh();
   $('#when').textContent = '📅 ' + label(next.due, next.backlog);
   renderStock();
+  renderHome();
   $('#account').hidden = !key;
   $('#account').textContent = session ? 'Wyloguj' : 'Zaloguj';
 }
