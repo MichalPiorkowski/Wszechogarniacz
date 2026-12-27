@@ -161,7 +161,7 @@ async function auth(grant, data) {
 const COLLECTIONS = [
   { table: 'tasks', columns: 'id,title,bucket,due,repeat_every,done,deleted,created_at,updated_at', get: () => tasks, set: v => { tasks = v; persist(); }, upgrade },
   { table: 'stock', columns: 'id,name,category,warehouse,unit,qty,target,promo_url,promo_price,promo_until,deleted,created_at,updated_at', get: () => stock, set: v => { stock = v; persistStock(); }, upgrade: upgradeProduct },
-  { table: 'resolutions', columns: 'id,title,category,frequency,check_day,date_from,date_to,checks,deleted,created_at,updated_at', get: () => goals, set: v => { goals = v; persistGoals(); }, upgrade: upgradeGoal }
+  { table: 'resolutions', columns: 'id,title,category,frequency,check_day,goal_count,progress,date_from,date_to,checks,deleted,created_at,updated_at', get: () => goals, set: v => { goals = v; persistGoals(); }, upgrade: upgradeGoal }
 ];
 
 async function syncTable({ table, columns, get, set, upgrade }) {

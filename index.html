@@ -71,12 +71,23 @@
   <form method="dialog" id="goal-form" class="sheet">
     <label>Postanowienie <input name="title" maxlength="300" autocomplete="off" required></label>
     <label>Kategoria <select name="category"></select></label>
+    <label>Cel liczbowy (opcjonalnie, np. 24) <input name="goal_count" type="number" min="1" max="100000" step="1" inputmode="numeric"></label>
     <label>Weryfikacja <select name="frequency"></select></label>
     <label>Dzień weryfikacji <select name="check_day"></select></label>
     <label>Od <input name="date_from" type="date" required></label>
     <label>Do <input name="date_to" type="date" required></label>
     <div class="row"><button type="button" id="goal-cancel">Anuluj</button><button type="button" id="goal-delete">Usuń</button><button>Zapisz</button></div>
   </form>
+</dialog>
+<dialog id="log">
+  <b id="log-name"></b>
+  <form id="log-form" class="sheet">
+    <label>Tytuł (opcjonalnie) <input name="title" maxlength="200" autocomplete="off"></label>
+    <label>Data <input name="date" type="date" required></label>
+    <button>Zalicz</button>
+  </form>
+  <ul id="log-list"></ul>
+  <button type="button" id="log-close">Zamknij</button>
 </dialog>
 <dialog id="share">
   <b>Do którego produktu dodać link?</b>

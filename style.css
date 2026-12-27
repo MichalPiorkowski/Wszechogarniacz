@@ -101,3 +101,9 @@ body{max-width:680px}
 section>nav{margin-bottom:6px}
 #warehouses button,#categories button{padding:8px 4px;font-size:.8rem}
 #warehouses,#categories{gap:4px}
+.progress{flex-basis:100%;padding:0 10px}
+.progress progress{width:100%;height:10px;accent-color:var(--a)}
+.progress .behind{color:#e5534b;opacity:1;font-weight:600}
+.progress button{padding:8px 14px}
+#log-list{max-height:35vh;overflow:auto}
+#log-list small{opacity:.7;white-space:nowrap}
