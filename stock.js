@@ -88,13 +88,29 @@ function openProduct(p, sharedUrl) {
 }
 
 // link wysłany do aplikacji przez androidowe „Udostępnij”
-function receiveShare() {
-  const q = new URLSearchParams(location.search);
-  if (!['title', 'text', 'url'].some(k => q.has(k))) return;
+async function receiveShare() {
+  let q = new URLSearchParams(location.search);
+  if (!['title', 'text', 'url', 'share'].some(k => q.has(k))) return;
   history.replaceState(null, '', location.pathname);
+  if (q.has('share')) {
+    // treść odłożył service worker (sw.js)
+    const inbox = await caches.open('share-inbox'), saved = await inbox.match('share');
+    await inbox.delete('share');
+    if (!saved) return;
+    const data = await saved.json();
+    if (data.file || /^Suma PLN\s/m.test(data.text)) {
+      history.replaceState(null, '', '#budget');
+      render();
+      openReceipt();
+      if (!data.file) return readReceipt(data.text);
+      if (data.file.text.trim()) return readReceipt(data.file.text, data.file.name);
+      return receiptInfo(`Udostępniony plik ${data.file.name} dotarł bez treści. Otwórz go i wklej tu jego treść.`, true);
+    }
+    q = new URLSearchParams({ title: data.title, text: data.text, url: data.url });
+  }
   const found = [q.get('url'), q.get('text'), q.get('title')].join(' ').match(/https?:\/\/\S+/);
   const url = found && safeUrl(found[0]);
-  history.replaceState(null, '', '#stock'); // bez zdarzenia hashchange, które zamknęłoby okno
+  history.replaceState(null, '', '#stock'); render(); // bez zdarzenia hashchange, które zamknęłoby okno
   const products = stock.filter(p => !p.deleted).sort((a, b) => a.name.localeCompare(b.name, 'pl'));
   if (!url || !products.length) return alert(url ? 'Najpierw dodaj produkt w Magazynie.' : 'W udostępnionej treści nie ma linku.');
   const dialog = document.querySelector('#share');

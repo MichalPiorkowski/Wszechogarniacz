@@ -1,2 +1,2 @@
 // Podbij przy KAŻDEJ zmianie aplikacji: numer widać pod przyciskiem „Wyloguj” i nazywa pamięć offline.
-self.APP_VERSION = 'v24 · 27.12.2026 14:54';
+self.APP_VERSION = 'v25 · 27.12.2026 15:01';

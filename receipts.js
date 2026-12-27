@@ -78,30 +78,65 @@ function receiptInfo(text, bad = false) {
   if (text) info.scrollIntoView({ block: 'nearest' });
 }
 
-// na niektórych telefonach file.text() zawodzi dla plików z innych aplikacji, a FileReader działa
+// Na Androidzie plik z innej aplikacji bywa podany jako pusty albo nieczytelny, choć ma treść.
+// Próbujemy po kolei różnych sposobów, a na końcu jeszcze raz po chwili.
 async function fileText(file) {
-  try { return await file.text(); } catch {
-    return new Promise((resolve, reject) => {
+  const ways = [
+    () => file.text(),
+    () => new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onload = () => resolve(reader.result);
       reader.onerror = () => reject(reader.error);
       reader.readAsText(file);
-    });
+    }),
+    async () => {
+      const url = URL.createObjectURL(file);
+      try { return await (await fetch(url)).text(); } finally { URL.revokeObjectURL(url); }
+    },
+    async () => { await new Promise(r => setTimeout(r, 1000)); return file.text(); }
+  ];
+  let error = null, empty = false;
+  for (const read of ways) {
+    try {
+      const text = await read();
+      if (text.trim()) return text;
+      empty = true;
+    } catch (e) { error = e; }
   }
+  if (empty) return '';
+  throw error;
 }
 
 async function readReceiptFile(file) {
   receiptInfo(`Wczytuję ${file.name}…`);
+  const other = document.querySelector('#receipt-other');
+  other.hidden = true;
   let text;
   try { text = await fileText(file); } catch (e) {
+    other.hidden = !window.showOpenFilePicker;
     return receiptInfo(`Telefon nie udostępnił pliku ${file.name} (${e?.name ?? 'błąd odczytu'}). Zapisz go w folderze Pobrane i wybierz ponownie albo otwórz plik i wklej tu jego treść.`, true);
   }
-  if (!text.trim()) return receiptInfo(`Plik ${file.name} jest pusty. Pobierz go jeszcze raz z aplikacji Biedronki.`, true);
+  if (!text) {
+    other.hidden = !window.showOpenFilePicker;
+    return receiptInfo(`Telefon podał plik ${file.name} bez treści (${file.size} B). ${other.hidden ? 'Otwórz' : 'Użyj przycisku poniżej albo otwórz'} plik i wklej tu jego treść.`, true);
+  }
   readReceipt(text, file.name);
 }
 
+// inne okno wyboru niż <input type="file">: na Androidzie daje dostęp do samego pliku, a nie do kopii z innej aplikacji
+async function pickReceiptOtherWay() {
+  try {
+    const [handle] = await window.showOpenFilePicker();
+    receiptFile = await handle.getFile();
+  } catch (e) {
+    if (e.name !== 'AbortError') receiptInfo(`Nie udało się otworzyć pliku (${e.name}).`, true);
+    return;
+  }
+  readReceiptFile(receiptFile);
+}
+
 function openReceipt() {
-  receipt = receiptFile = null;
+  document.querySelector('#receipt-other').hidden = true;  receipt = receiptFile = null;
   document.querySelector('#receipt-text').value = '';
   receiptInfo('');
   document.querySelector('#receipt-input').hidden = false;
@@ -121,6 +156,7 @@ function readReceipt(text, fileName) {
 }
 
 function showReceipt() {
+  if (!liveCategories('expense').length) throw new Error('Najpierw dodaj kategorie kosztów w Budżecie.');
   if (budgetEntries.some(e => !e.deleted && e.receipt === receipt.key)) {
     throw new Error(`Ten paragon (${receipt.shop}, ${shortDate(receipt.date)}, ${money(receipt.total / 100)}) jest już dodany.`);
   }
@@ -189,6 +225,7 @@ function initReceipts() {
     receiptFile = e.target.files[0] ?? null;
     if (receiptFile) readReceiptFile(receiptFile);
   };
+  q('#receipt-other').onclick = pickReceiptOtherWay;
   q('#receipt-read').onclick = () => {
     const text = q('#receipt-text').value;
     if (text.trim()) readReceipt(text);

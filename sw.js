@@ -7,8 +7,17 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(keys => Promise.all(keys.filter(k => k.startsWith('wsz-') && k !== CACHE).map(k => caches.delete(k))))
   .then(() => self.clients.claim())));
 // najpierw sieć (świeża wersja), bez sieci kopia z pamięci; zapytań do Supabase nie ruszamy
+async function receiveShare(request) {
+  const form = await request.formData(), file = form.get('file');
+  const field = k => typeof form.get(k) === 'string' ? form.get(k) : '';
+  const data = { title: field('title'), text: field('text'), url: field('url'), file: null };
+  if (file && typeof file !== 'string' && file.name) data.file = { name: file.name, text: await file.text().catch(() => '') };
+  await (await caches.open('share-inbox')).put('share', new Response(JSON.stringify(data)));
+  return Response.redirect('./?share=1', 303);
+}
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  // „Udostępnij” z telefonu: zostaje na urządzeniu, nic nie wysyłamy na serwer
+  if (e.request.method === 'POST' && e.request.url === new URL('share', self.registration.scope).href) return e.respondWith(receiveShare(e.request));  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
     if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return r;
