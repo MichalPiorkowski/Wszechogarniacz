@@ -71,20 +71,28 @@ function renderPulpit() {
   document.querySelector('#fit-week').textContent = `${short(dates[0])} – ${short(dates[6])}`;
 
   renderDebt();
-  document.querySelector('#fit-activities').replaceChildren(...g.activities.map(({ name, n }) => {
-    const done = dates.filter(d => fitRow(d)?.activities?.includes(name)).length;
+  const plan = fitPlan();
+  const cards = fitActivities().map(a => {
+    const planned = dates.map(d => (plan[d] ?? []).filter(a.has));
+    const fromPlan = planned.filter(p => p.length).length, n = fromPlan || a.n;
+    const done = dates.filter(d => fitRow(d)?.activities?.includes(a.name)).length;
+    if (!n && !done) return null; // trening tylko z planu innego tygodnia
     const box = el('div', { className: 'card fit-activity' });
     const head = el('div', { className: 'fit-head' });
-    head.append(el('b', { textContent: name }), el('span', { textContent: `${done} / ${n}${done >= n ? ' ✓' : ''}`, className: done >= n ? 'good' : '' }));
+    head.append(el('b', { textContent: a.name }), el('span', { textContent: `${done} / ${n}${done >= n ? ' ✓' : ''}${fromPlan ? ' (plan)' : ''}`, className: done >= n ? 'good' : '' }));
     const days = el('div', { className: 'fit-days' });
-    days.append(...dates.map(d => {
-      const b = el('button', { type: 'button', textContent: weekday(d), ariaLabel: `${name}, ${short(d)}`, disabled: d > today, onclick: () => toggleActivity(d, name) });
-      b.setAttribute('aria-pressed', Boolean(fitRow(d)?.activities?.includes(name)));
+    days.append(...dates.map((d, i) => {
+      const b = el('button', { type: 'button', textContent: weekday(d), className: planned[i].length ? 'planned' : '',
+        ariaLabel: `${a.name}, ${short(d)}${planned[i].length ? ', zaplanowany' : ''}`, disabled: d > today, onclick: () => toggleActivity(d, a.name) });
+      b.setAttribute('aria-pressed', Boolean(fitRow(d)?.activities?.includes(a.name)));
       return b;
     }));
-    box.append(head, el('progress', { max: n, value: Math.min(done, n), ariaLabel: `${name}: ${done} z ${n}` }), days);
+    box.append(head, el('progress', { max: n || 1, value: Math.min(done, n || 1), ariaLabel: `${a.name}: ${done} z ${n}` }), days);
+    const names = dates.flatMap((d, i) => planned[i].map(p => `${weekday(d)} ${p.name || p.type}`));
+    if (names.length) box.append(el('small', { textContent: `Plan: ${names.join(' · ')}` }));
     return box;
-  }));
+  });
+  document.querySelector('#fit-activities').replaceChildren(...cards.filter(Boolean));
 
   const rows = dates.map(d => fitRow(d));
   const steps = rows.reduce((a, r) => a + (r?.steps ?? 0), 0);
@@ -134,15 +142,40 @@ function openFitGoals() {
 
 // Dane z zewnątrz pobierają funkcje w Supabase (supabase/functions), bo tylko one znają hasła i klucze.
 // „slug” to końcówka adresu funkcji: Fitatu jest wdrożone pod quick-function.
-const FIT_SPORTS = [ // nazwa treningu w celach → rodzaje aktywności w Garminie
-  [/bieg|run/i, /running/], [/siłow|silow|gym/i, /strength/], [/rower|kolar/i, /cycling|biking/],
-  [/pływ|plyw|basen/i, /swimming/], [/spacer|marsz|chod/i, /walking/], [/wędr|wedr|góry|gory/i, /hiking/]
+const FIT_SPORTS = [
+  { label: 'Bieganie', goal: /bieg|run/i, garmin: /running/, plan: /run$/i },
+  { label: 'Siłownia', goal: /siłow|silow|gym/i, garmin: /strength/, plan: /^weighttraining$/i },
+  { label: 'Rower', goal: /rower|kolar/i, garmin: /cycling|biking/, plan: /ride$/i },
+  { label: 'Pływanie', goal: /pływ|plyw|basen/i, garmin: /swimming/, plan: /swim$/i },
+  { label: 'Spacer', goal: /spacer|marsz|chod/i, garmin: /walking/, plan: /^walk$/i },
+  { label: 'Wędrówka', goal: /wędr|wedr|góry|gory/i, garmin: /hiking/, plan: /^hike$/i }
 ];
-const fitDoneByGarmin = types => fitGoals().activities
-  .filter(({ name }) => FIT_SPORTS.some(([goal, type]) => goal.test(name) && types.some(t => type.test(t))))
+// plan z Intervals.icu trzymamy tylko na urządzeniu; każde pobiera go sobie samo
+const fitPlan = () => load('wsz.fitPlan', {});
+const fitSport = name => FIT_SPORTS.find(s => s.goal.test(name));
+
+// treningi z celów i z planu; „has” mówi, czy dany wpis planu należy do tego treningu
+function fitActivities() {
+  const list = fitGoals().activities.map(a => {
+    const sport = fitSport(a.name);
+    return { ...a, sport, has: p => sport ? sport.plan.test(p.type) : p.type.toLowerCase() === a.name.toLowerCase() };
+  });
+  for (const p of Object.values(fitPlan()).flat()) {
+    if (list.some(a => a.has(p))) continue;
+    const sport = FIT_SPORTS.find(s => s.plan.test(p.type));
+    list.push({ name: sport?.label ?? p.type, n: 0, sport, has: x => sport ? sport.plan.test(x.type) : x.type === p.type });
+  }
+  return list;
+}
+const fitDoneByGarmin = types => fitActivities()
+  .filter(a => a.sport && types.some(t => a.sport.garmin.test(t)))
   .map(a => a.name);
 
 const FIT_SOURCES = {
+  Intervals: {
+    slug: 'intervals',
+    store: (days, dates) => save('wsz.fitPlan', { ...fitPlan(), ...Object.fromEntries(dates.map(d => [d, days[d] ?? []])) })
+  },
   Fitatu: {
     slug: 'quick-function',
     // liczy się wszystko dodane do dnia: w Fitatu nie trzeba nic odhaczać jako zjedzone
@@ -187,14 +220,16 @@ async function loadSources(force) {
   const notes = [], keys = Object.fromEntries(due.map(([name]) => [name, mark(name)]));
   let changed = false;
   for (const [name, source] of due) {
-    const dates = [...new Set(name === 'Garmin' ? [...fitCatchUp(), ...week] : week)].sort();
+    // plan dotyczy też przyszłych dni, pozostałe dane tylko minionych
+    const dates = source.store ? fitDates() : [...new Set(name === 'Garmin' ? [...fitCatchUp(), ...week] : week)].sort();
     if (!dates.length) continue;
     try {
       for (let i = 0; i < dates.length; i += 7) {
         const part = dates.slice(i, i + 7);
         if (session.expires < Date.now() + 60000) await auth('refresh_token', { refresh_token: session.refresh });
         const { days } = await api(`/functions/v1/${source.slug}`, { method: 'POST', body: JSON.stringify({ dates: part }) }, session.access);
-        for (const d of part) {
+        source.store?.(days, part);
+        for (const d of source.store ? [] : part) {
           const patch = days[d] && source.patch(days[d], fitRow(d));
           if (patch) { changeFit(d, patch); changed = true; }
         }
