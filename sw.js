@@ -1,5 +1,5 @@
-const CACHE = 'wsz-v2';
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'wsz-v3';
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'stock.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 // najpierw sieć (świeża wersja), bez sieci kopia z pamięci; zapytań do Supabase nie ruszamy

@@ -5,6 +5,7 @@ const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 const { url, key } = window.CONFIG;
 
 let tasks = load('wsz.tasks', []);
+let stock = load('wsz.stock', []);
 let session = load('wsz.session', null);
 let tab = 'today', syncing = false, again = false;
 let draft = null; // data i backlog dla nowego zadania; null = domyślne dla zakładki
@@ -102,6 +103,7 @@ function render() {
   }));
   const next = fresh();
   $('#when').textContent = '📅 ' + label(next.due, next.backlog);
+  renderStock();
   $('#account').hidden = !key;
   $('#account').textContent = session ? 'Wyloguj' : 'Zaloguj';
 }
@@ -123,6 +125,36 @@ async function auth(grant, data) {
   save('wsz.session', session);
 }
 
+// jedna kolekcja = tabela w Supabase + jej lokalna kopia
+const COLLECTIONS = [
+  { table: 'tasks', columns: 'id,title,bucket,due,done,deleted,created_at,updated_at', get: () => tasks, set: v => { tasks = v; persist(); }, upgrade },
+  { table: 'stock', columns: 'id,name,category,unit,qty,target,deleted,created_at,updated_at', get: () => stock, set: v => { stock = v; persistStock(); }, upgrade: p => p }
+];
+
+async function syncTable({ table, columns, get, set, upgrade }) {
+  const dirty = get().filter(t => t.dirty).map(t => ({ ...t }));
+  if (dirty.length) {
+    await api(`/rest/v1/${table}?on_conflict=id`, {
+      method: 'POST',
+      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+      body: JSON.stringify(dirty.map(({ dirty, ...t }) => ({ ...t, user_id: session.user })))
+    }, session.access);
+    for (const sent of dirty) {
+      const now = get().find(t => t.id === sent.id);
+      if (now && now.updated_at === sent.updated_at) delete now.dirty;
+    }
+  }
+  const remote = [];
+  for (let offset = 0; ; offset += 500) {
+    const page = await api(`/rest/v1/${table}?select=${columns}&order=id&limit=500&offset=${offset}`, {}, session.access);
+    remote.push(...page);
+    if (page.length < 500) break;
+  }
+  const pending = new Map(get().filter(t => t.dirty).map(t => [t.id, t]));
+  const ids = new Set(remote.map(t => t.id));
+  set(remote.map(t => pending.get(t.id) || upgrade(t)).concat([...pending.values()].filter(t => !ids.has(t.id))));
+}
+
 async function sync() {
   if (!key) return status('Tryb lokalny: dane tylko na tym urządzeniu.');
   if (!session) return status('Niezalogowany: dane tylko na tym urządzeniu.');
@@ -130,28 +162,13 @@ async function sync() {
   syncing = true;
   try {
     if (session.expires < Date.now() + 60000) await auth('refresh_token', { refresh_token: session.refresh });
-    const dirty = tasks.filter(t => t.dirty).map(t => ({ ...t }));
-    if (dirty.length) {
-      await api('/rest/v1/tasks?on_conflict=id', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify(dirty.map(({ dirty, ...t }) => ({ ...t, user_id: session.user })))
-      }, session.access);
-      for (const sent of dirty) {
-        const now = tasks.find(t => t.id === sent.id);
-        if (now && now.updated_at === sent.updated_at) delete now.dirty;
-      }
+    // błąd jednej tabeli nie blokuje pozostałych
+    let failure = null;
+    for (const c of COLLECTIONS) {
+      try { await syncTable(c); } catch (e) { failure ??= e; }
     }
-    const remote = [];
-    for (let offset = 0; ; offset += 500) {
-      const page = await api(`/rest/v1/tasks?select=id,title,bucket,due,done,deleted,created_at,updated_at&order=id&limit=500&offset=${offset}`, {}, session.access);
-      remote.push(...page);
-      if (page.length < 500) break;
-    }
-    const pending = new Map(tasks.filter(t => t.dirty).map(t => [t.id, t]));
-    const ids = new Set(remote.map(t => t.id));
-    tasks = remote.map(t => pending.get(t.id) || upgrade(t)).concat([...pending.values()].filter(t => !ids.has(t.id)));
-    persist(); render();
+    render();
+    if (failure) throw failure;
     status('Zsynchronizowano.');
   } catch (e) {
     if (e.http === 400 && /refresh/i.test(e.message)) { session = null; save('wsz.session', null); render(); }
@@ -180,8 +197,8 @@ $('#cancel').onclick = () => $('#picker').close();
 $('#ok').onclick = () => { $('#picker').close(); picking.apply({ due: picking.due, backlog: picking.backlog }); };
 $('#account').onclick = () => {
   if (!session) { $('#login').hidden = !$('#login').hidden; return; }
-  if (tasks.some(t => t.dirty)) return status('Są niezsynchronizowane zmiany. Wyloguj po synchronizacji.');
-  session = null; tasks = []; save('wsz.session', null); persist(); render(); sync();
+  if (COLLECTIONS.some(c => c.get().some(t => t.dirty))) return status('Są niezsynchronizowane zmiany. Wyloguj po synchronizacji.');
+  session = null; COLLECTIONS.forEach(c => c.set([])); save('wsz.session', null); render(); sync();
 };
 $('#login').onsubmit = async e => {
   e.preventDefault();
@@ -193,4 +210,5 @@ $('#login').onsubmit = async e => {
 addEventListener('online', sync);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); sync(); } });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+initStock();
 render(); sync();

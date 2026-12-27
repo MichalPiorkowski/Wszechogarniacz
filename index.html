@@ -11,12 +11,17 @@
 </head>
 <body>
 <header><h1>Wszechogarniacz</h1><button id="account" hidden></button></header>
+<nav id="modules">
+  <button type="button" data-module="todo">To-do</button>
+  <button type="button" data-module="stock">Magazyn</button>
+</nav>
 <p id="status" role="status"></p>
 <form id="login" hidden>
   <input name="email" type="email" placeholder="E-mail" autocomplete="username" required>
   <input name="password" type="password" placeholder="Hasło" autocomplete="current-password" required>
   <button>Zaloguj</button>
 </form>
+<section id="todo">
 <nav id="tabs"></nav>
 <form id="add">
   <input name="title" placeholder="Nowe zadanie" maxlength="500" autocomplete="off" required>
@@ -24,6 +29,22 @@
   <button>Dodaj</button>
 </form>
 <ul id="list"></ul>
+</section>
+<section id="stock" hidden>
+<button type="button" id="new-product">+ Dodaj produkt</button>
+<nav id="categories"></nav>
+<ul id="products"></ul>
+</section>
+<dialog id="product">
+  <form method="dialog" id="product-form">
+    <label>Produkt <input name="title" maxlength="200" autocomplete="off" required></label>
+    <label>Kategoria <select name="category"></select></label>
+    <label>Aktualna ilość <input name="qty" type="number" min="0" max="100000" step="any" inputmode="decimal" required></label>
+    <label>Oczekiwany zapas <input name="target" type="number" min="0" max="100000" step="any" inputmode="decimal" required></label>
+    <label>Jednostka <select name="unit"><option>szt.</option><option>opak.</option><option>kg</option><option>l</option></select></label>
+    <div class="row"><button type="button" id="product-cancel">Anuluj</button><button type="button" id="product-delete">Usuń</button><button>Zapisz</button></div>
+  </form>
+</dialog>
 <dialog id="picker">
   <div class="row"><button type="button" id="prev" aria-label="Poprzedni miesiąc">‹</button><b id="month"></b><button type="button" id="next" aria-label="Następny miesiąc">›</button></div>
   <div id="days"></div>
@@ -32,6 +53,7 @@
   <div class="row"><button type="button" id="cancel">Anuluj</button><button type="button" id="ok">OK</button></div>
 </dialog>
 <script src="config.js"></script>
+<script src="stock.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

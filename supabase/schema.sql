@@ -27,3 +27,25 @@ end $$;
 drop trigger if exists tasks_keep_newest on public.tasks;
 create trigger tasks_keep_newest before update on public.tasks
   for each row execute function public.keep_newest();
+
+-- Magazyn
+create table if not exists public.stock (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name text not null check (char_length(name) between 1 and 200),
+  category text not null check (category in ('chemia','food','other')),
+  unit text not null default 'szt.',
+  qty numeric not null check (qty >= 0),
+  target numeric not null check (target >= 0),
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.stock enable row level security;
+drop policy if exists "own stock" on public.stock;
+create policy "own stock" on public.stock for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.stock to authenticated;
+drop trigger if exists stock_keep_newest on public.stock;
+create trigger stock_keep_newest before update on public.stock
+  for each row execute function public.keep_newest();

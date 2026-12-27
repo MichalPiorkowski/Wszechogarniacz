@@ -37,3 +37,15 @@ dialog label input{width:20px;height:20px;accent-color:var(--a)}
 #nodate{margin-bottom:8px}
 button:disabled{opacity:.4}
 #status{font-size:.85rem;opacity:.7;margin:0;min-height:1.2em}
+#modules{margin:8px 0}
+section>nav{flex-wrap:wrap}
+#new-product{width:100%;margin:10px 0}
+#products .name{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;min-width:0}
+#products .name span{overflow-wrap:anywhere}
+#products small{opacity:.7}
+#products li>button:not(.name){width:44px}
+#products .missing{color:#e5534b;background:#e5534b1a;border-radius:8px}
+#products .missing small{opacity:1}
+#product-form{flex-direction:column;margin:0}
+#product-form label{flex-direction:column;align-items:stretch;gap:2px;margin:0}
+#product-form label input{width:auto;height:auto}
