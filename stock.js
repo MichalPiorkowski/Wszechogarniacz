@@ -59,6 +59,7 @@ function renderStock() {
       el('button', { type: 'button', textContent: '−', ariaLabel: 'Zmniejsz ilość', onclick: () => step(-1) }),
       el('button', { type: 'button', textContent: '+', ariaLabel: 'Zwiększ ilość', onclick: () => step(1) }));
     const links = el('div', { className: 'links' });
+    links.append(toListButton(p));
     if (hasPromo(p)) {
       const url = safeUrl(p.promo_url);
       links.append(url ? extLink(`${promoText(p)} ↗`, url, 'promo') : el('span', { className: 'promo', textContent: promoText(p) }));
@@ -67,6 +68,21 @@ function renderStock() {
     li.append(links);
     return li;
   }));
+}
+
+// produkt z Magazynu na listę zakupów: brakująca ilość, a gdy nic nie brakuje, to 1
+function toListButton(p) {
+  const listed = toBuy().some(i => sameText(i.title, p.name));
+  return el('button', { type: 'button', className: 'to-list', disabled: listed, textContent: listed ? '✓ Na liście' : '🛒 Na listę', onclick: () => {
+    // kategoria i sklep z poprzednich zakupów tego produktu
+    const last = shopping.filter(i => sameText(i.title, p.name)).sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))[0];
+    const item = { id: crypto.randomUUID(), done: false, deleted: false, created_at: new Date().toISOString() };
+    shopping.push(item);
+    changeShopItem(item, {
+      title: p.name, category: last?.category ?? { food: 'grocery', chemia: 'household' }[p.category] ?? 'other',
+      shop: last?.shop ?? null, qty: missing(p) ? round(p.target - p.qty) : 1, unit: p.unit
+    });
+  } });
 }
 
 function openProduct(p, sharedUrl) {

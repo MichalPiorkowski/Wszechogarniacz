@@ -217,3 +217,5 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #shop-done{margin-top:16px}
 #shop-done summary{cursor:pointer;margin-bottom:8px}
 #shop-empty{opacity:.7;text-align:center}
+#products .to-list{padding:6px 10px;color:inherit}
+#products .to-list:disabled{opacity:.6}
