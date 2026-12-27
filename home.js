@@ -35,8 +35,25 @@ function plural(n, one, few, many) {
   return n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? few : many;
 }
 
+// pasek po lewej: przełączanie modułów bez wracania na ekran główny
+function renderSide(open) {
+  $('#side').hidden = !open;
+  if (!open) return;
+  $('#side').replaceChildren(...Object.entries(MODULES).map(([id, m]) => {
+    const { text, alert } = m.info();
+    const link = el('a', { href: `#${id}`, className: alert ? 'alert' : '', title: text, onclick: e => {
+      // zamiana wpisu w historii: „Wstecz” nadal prowadzi na ekran główny
+      e.preventDefault(); location.replace(`#${id}`);
+    } });
+    if (id === open) link.setAttribute('aria-current', 'page');
+    link.append(el('span', { textContent: m.icon, ariaHidden: 'true' }), el('small', { textContent: m.name }));
+    return link;
+  }));
+}
+
 function renderHome() {
   const open = currentModule();
+  renderSide(open);
   $('#home').hidden = Boolean(open);
   $('#back').hidden = !open;
   $('#heading').textContent = open ? MODULES[open].name : 'Wszechogarniacz';
