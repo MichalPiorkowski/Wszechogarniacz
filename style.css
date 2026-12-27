@@ -56,7 +56,10 @@ section>nav{flex-wrap:wrap}
 .links .promo{font-weight:700;color:#2e9e4f}
 #share-url{font-size:.8rem;overflow-wrap:anywhere;opacity:.7}
 #share-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px;max-height:50vh;overflow:auto}
-#home{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:10px}
+/* flex zamiast siatki: niepelny ostatni rzad jest wysrodkowany */
+#home{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:10px}
+#home .tile{box-sizing:border-box;width:calc(50% - 6px)}
+@media (min-width:520px){#home .tile{width:calc((100% - 24px) / 3)}}
 .tile{display:flex;flex-direction:column;gap:6px;min-height:150px;padding:16px;border:1px solid #8884;border-radius:16px;background:#8881;color:inherit;text-decoration:none}
 .tile .icon{font-size:2rem}
 .tile b{font-size:1.15rem;margin-top:auto}
