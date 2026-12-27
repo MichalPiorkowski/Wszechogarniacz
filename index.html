@@ -53,6 +53,7 @@
 </section>
 <section id="pulpit" hidden>
 <div class="row"><button type="button" id="fit-prev" aria-label="Poprzedni tydzień">‹</button><b id="fit-week"></b><button type="button" id="fit-next" aria-label="Następny tydzień">›</button></div>
+<div id="fit-debt" class="card"></div>
 <div id="fit-activities"></div>
 <div class="card">
 <small id="fit-goal"></small>
@@ -109,6 +110,7 @@
 <dialog id="fit-goals">
   <form method="dialog" id="fit-goals-form" class="sheet">
     <label>Kroki dziennie <input name="steps" type="number" min="1" max="200000" inputmode="numeric" required></label>
+    <label>Zaległe kroki liczone od <input name="debtFrom" type="date"></label>
     <label>Limit kcal dziennie <input name="kcal" type="number" min="1" max="20000" inputmode="numeric" required></label>
     <span>Treningi i ile razy w tygodniu</span>
     <div id="fit-plans"></div>

@@ -1,7 +1,7 @@
 // Pulpit: cele tygodnia (treningi, kroki, kalorie) i to, co faktycznie zrobione.
 // Jeden wiersz na dzień (id = data) i jeden z celami (id = 'goals').
 // Korzysta z funkcji z app.js, wywoływanych dopiero po ich załadowaniu.
-const FIT_DEFAULTS = { steps: 8000, kcal: 2200, activities: [{ name: 'Bieganie', n: 3 }, { name: 'Siłownia', n: 2 }] };
+const FIT_DEFAULTS = { steps: 15000, debtFrom: '2026-12-27', kcal: 2200, activities: [{ name: 'Bieganie', n: 3 }, { name: 'Siłownia', n: 2 }] };
 const FIT_ROWS = 5; // ile rodzajów treningu można zaplanować
 let fitness, fitWeek = 0, fitDay = null, fitNote = '', fitBusy = false;
 
@@ -25,6 +25,34 @@ function changeFit(id, patch) {
 }
 function saveFit(id, patch) { changeFit(id, patch); render(); sync(); }
 
+// Zaległe kroki to kolejka od najstarszych. Dzień poniżej celu dopisuje brakującą liczbę.
+// Nadwyżka ponad cel kasuje tylko całe pozycje, po kolei: jeśli nie starcza na najstarszą, nic nie robi.
+// Dzisiejszy brak doliczamy dopiero jutro; dni bez danych o krokach pomijamy.
+function fitDebt() {
+  const { steps: goal, debtFrom } = fitGoals(), today = plus(0), queue = [];
+  const days = fitness.filter(r => !r.deleted && r.steps > 0 && r.id >= debtFrom && r.id <= today)
+    .sort((a, b) => a.id.localeCompare(b.id));
+  for (const r of days) {
+    let extra = r.steps - goal;
+    if (extra < 0) { if (r.id < today) queue.push({ date: r.id, steps: -extra }); continue; }
+    while (queue.length && extra >= queue[0].steps) extra -= queue.shift().steps;
+  }
+  return queue;
+}
+
+function renderDebt() {
+  const queue = fitDebt(), goal = fitGoals().steps;
+  const box = document.querySelector('#fit-debt');
+  const head = el('div', { className: 'fit-head' });
+  head.append(el('b', { textContent: 'Kroki do odrobienia' }), el('span', queue.length
+    ? { textContent: fitNumber(queue.reduce((a, q) => a + q.steps, 0)), className: 'behind' }
+    : { textContent: 'nic ✓', className: 'good' }));
+  if (!queue.length) return box.replaceChildren(head);
+  const list = el('ol', {});
+  list.append(...queue.map(q => el('li', { textContent: `${parse(q.date).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}: ${fitNumber(q.steps)}` })));
+  box.replaceChildren(head, el('small', { textContent: `Najstarszą pozycję skasuje dzień z wynikiem ${fitNumber(goal + queue[0].steps)} kroków.` }), list);
+}
+
 function pulpitTile() {
   const r = fitRow(plus(0)), kcal = fitKcal(r), g = fitGoals();
   const parts = [r?.steps != null && `${fitNumber(r.steps)} kroków`, kcal != null && `${fitNumber(kcal)} kcal`].filter(Boolean);
@@ -42,6 +70,7 @@ function renderPulpit() {
   const weekday = d => parse(d).toLocaleDateString('pl-PL', { weekday: 'short' });
   document.querySelector('#fit-week').textContent = `${short(dates[0])} – ${short(dates[6])}`;
 
+  renderDebt();
   document.querySelector('#fit-activities').replaceChildren(...g.activities.map(({ name, n }) => {
     const done = dates.filter(d => fitRow(d)?.activities?.includes(name)).length;
     const box = el('div', { className: 'card fit-activity' });
@@ -92,6 +121,9 @@ function openFitDay(date) {
 function openFitGoals() {
   const g = fitGoals(), f = document.querySelector('#fit-goals-form').elements;
   f.steps.value = g.steps;
+  f.debtFrom.value = g.debtFrom;
+  f.debtFrom.min = plus(-90);
+  f.debtFrom.max = plus(0);
   f.kcal.value = g.kcal;
   for (let i = 0; i < FIT_ROWS; i++) {
     f[`name${i}`].value = g.activities[i]?.name ?? '';
@@ -132,24 +164,43 @@ const FIT_SOURCES = {
   }
 };
 
+// Zaległości liczą się z zakończonych dni, więc Garmina dopytujemy od ostatniego udanego pobrania
+// (co najmniej tydzień wstecz), żeby niepełny wynik z popołudnia nie został w historii.
+function fitCatchUp() {
+  const through = load('wsz.garminThrough', null), week = plus(-6);
+  let day = !through ? fitGoals().debtFrom : through < week ? through : week;
+  const first = [fitGoals().debtFrom, plus(-90)].sort().pop(), days = [];
+  for (day = day < first ? first : day; day <= plus(0); day = plus(1, parse(day))) days.push(day);
+  return days;
+}
+
 async function loadSources(force) {
   if (!key || !session || fitBusy) return;
-  const dates = fitDates().filter(d => d <= plus(0));
+  // najpierw synchronizacja: inaczej świeże urządzenie nadpisałoby wiersze z serwera
+  if (syncing) return void setTimeout(() => loadSources(force), 800);
+  const week = fitDates().filter(d => d <= plus(0));
   const seen = load('wsz.fitLoadedAt', {});
-  const due = Object.entries(FIT_SOURCES).filter(([name]) => force || Date.now() - (seen[`${name} ${dates[0]}`] ?? 0) >= 3600e3);
-  if (!dates.length || !due.length) return;
+  const mark = name => `${name} ${fitDates()[0]} ${plus(0)}`;
+  const due = Object.entries(FIT_SOURCES).filter(([name]) => force || Date.now() - (seen[mark(name)] ?? 0) >= 3600e3);
+  if (!due.length) return;
   fitBusy = true; fitNote = 'Pobieram…'; renderPulpit();
-  const notes = [];
+  const notes = [], keys = Object.fromEntries(due.map(([name]) => [name, mark(name)]));
   let changed = false;
   for (const [name, source] of due) {
+    const dates = [...new Set(name === 'Garmin' ? [...fitCatchUp(), ...week] : week)].sort();
+    if (!dates.length) continue;
     try {
-      if (session.expires < Date.now() + 60000) await auth('refresh_token', { refresh_token: session.refresh });
-      const { days } = await api(`/functions/v1/${source.slug}`, { method: 'POST', body: JSON.stringify({ dates }) }, session.access);
-      for (const d of dates) {
-        const patch = days[d] && source.patch(days[d], fitRow(d));
-        if (patch) { changeFit(d, patch); changed = true; }
+      for (let i = 0; i < dates.length; i += 7) {
+        const part = dates.slice(i, i + 7);
+        if (session.expires < Date.now() + 60000) await auth('refresh_token', { refresh_token: session.refresh });
+        const { days } = await api(`/functions/v1/${source.slug}`, { method: 'POST', body: JSON.stringify({ dates: part }) }, session.access);
+        for (const d of part) {
+          const patch = days[d] && source.patch(days[d], fitRow(d));
+          if (patch) { changeFit(d, patch); changed = true; }
+        }
       }
-      seen[`${name} ${dates[0]}`] = Date.now();
+      seen[keys[name]] = Date.now();
+      if (name === 'Garmin') save('wsz.garminThrough', plus(0));
       notes.push(`${name}: pobrano.`);
     } catch (e) {
       notes.push(e.http && e.http !== 404 ? `${name}: ${e.message}` : `${name}: nie udało się połączyć. Sprawdź, czy funkcja w Supabase jest wdrożona.`);
@@ -188,7 +239,7 @@ function initPulpit() {
       const name = f[`name${i}`].value.trim();
       if (name && !activities.some(a => a.name === name)) activities.push({ name, n: Number(f[`n${i}`].value) || 1 });
     }
-    saveFit('goals', { goals: { steps: Number(f.steps.value), kcal: Number(f.kcal.value), activities } });
+    saveFit('goals', { goals: { steps: Number(f.steps.value), kcal: Number(f.kcal.value), debtFrom: f.debtFrom.value || plus(0), activities } });
   };
   addEventListener('hashchange', () => { if (location.hash === '#pulpit') loadSources(); });
 }

@@ -190,3 +190,6 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #pulpit .good{color:#3fa66a}
 .fit-plan{display:grid;grid-template-columns:2fr 1fr;gap:6px;margin-bottom:6px}
 .fit-plan input{width:100%;min-width:0}
+#fit-debt ol{margin:6px 0 0;padding-left:20px}
+#fit-debt li{display:list-item;border:0;padding:2px 0}
+#pulpit .behind{color:#e5534b}
