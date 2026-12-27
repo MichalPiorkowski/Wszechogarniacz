@@ -39,7 +39,10 @@ function inTab(t, id) {
 }
 
 const REPEATS = { day: 'codziennie', '2days': 'co 2 dni', week: 'co tydzień', month: 'co miesiąc' };
-const nextDue = every => every === 'month' ? addPeriod(plus(0), 'month') : plus({ day: 1, '2days': 2, week: 7 }[every]);
+// „co X dni” zapisujemy jako 'd' + liczba dni, np. 'd5'
+const customDays = every => /^d[1-9]\d{0,2}$/.test(every ?? '') ? Number(every.slice(1)) : null;
+const repeatName = every => customDays(every) ? `co ${customDays(every)} dni` : REPEATS[every];
+const nextDue = every => every === 'month' ? addPeriod(plus(0), 'month') : plus(customDays(every) ?? { day: 1, '2days': 2, week: 7 }[every]);
 // id następnego zadania wynika z poprzedniego, więc dwa urządzenia offline nie utworzą duplikatu
 const nextId = id => id.slice(0, 24) + ((parseInt(id.slice(24), 16) + 1) % 2 ** 48).toString(16).padStart(12, '0');
 
@@ -67,7 +70,7 @@ function label(due, backlog) {
 const fresh = () => draft ?? (tab === 'backlog' ? { due: null, backlog: true } : { due: plus({ week: 1, later: 8 }[tab] ?? 0), backlog: false });
 
 function openPicker(value, apply) {
-  picking = { ...value, month: parse(value.due || plus(0)), apply };
+  picking = { ...value, custom: Boolean(customDays(value.repeat)), month: parse(value.due || plus(0)), apply };
   drawPicker();
   $('#picker').showModal();
 }
@@ -87,9 +90,12 @@ function drawPicker() {
   }
   $('#days').replaceChildren(...cells);
   $('#backlog').checked = picking.backlog;
-  $('#repeat').value = picking.repeat ?? '';
+  const days = customDays(picking.repeat);
+  $('#repeat').value = days || picking.custom ? 'custom' : picking.repeat ?? '';
+  $('#every').hidden = $('#repeat').value !== 'custom';
+  if (document.activeElement !== $('#every-days')) $('#every-days').value = days ?? '';
   $('#nodate').hidden = !(picking.backlog && due);
-  $('#ok').disabled = !due && !picking.backlog;
+  $('#ok').disabled = (!due && !picking.backlog) || (picking.custom && !customDays(picking.repeat));
 }
 
 function change(task, patch) {
@@ -116,7 +122,8 @@ function render() {
     const check = el('input', { type: 'checkbox', checked: t.done, ariaLabel: 'Zrobione', onchange: () => setDone(t, check.checked) });
     const backlog = t.bucket === 'backlog';
     const date = el('button', {
-      textContent: (t.repeat_every ? '🔁 ' : '') + (label(t.due, backlog) || 'Bez daty'), ariaLabel: 'Zmień datę',
+      title: t.repeat_every ? repeatName(t.repeat_every) : '',
+      textContent: (t.repeat_every ? (customDays(t.repeat_every) ? `🔁${customDays(t.repeat_every)}d ` : '🔁 ') : '') + (label(t.due, backlog) || 'Bez daty'), ariaLabel: 'Zmień datę',
       className: !t.done && !backlog && t.due < plus(0) ? 'date late' : 'date',
       onclick: () => openPicker({ due: t.due, backlog, repeat: t.repeat_every }, v => change(t, { due: v.due, bucket: v.backlog ? 'backlog' : 'week', repeat_every: v.repeat }))
     });
@@ -125,7 +132,7 @@ function render() {
     return li;
   }));
   const next = fresh();
-  $('#when').textContent = '📅 ' + label(next.due, next.backlog) + (next.repeat ? ` · 🔁 ${REPEATS[next.repeat]}` : '');
+  $('#when').textContent = '📅 ' + label(next.due, next.backlog) + (next.repeat ? ` · 🔁 ${repeatName(next.repeat)}` : '');
   renderStock();
   renderGoals();
   renderHome();
@@ -218,8 +225,18 @@ $('#when').onclick = () => openPicker(fresh(), v => { draft = v; render(); });
 $('#prev').onclick = () => { picking.month = new Date(picking.month.getFullYear(), picking.month.getMonth() - 1, 1); drawPicker(); };
 $('#next').onclick = () => { picking.month = new Date(picking.month.getFullYear(), picking.month.getMonth() + 1, 1); drawPicker(); };
 $('#backlog').onchange = e => { picking.backlog = e.target.checked; drawPicker(); };
-$('#repeat').append(el('option', { value: '', textContent: 'nie powtarzaj' }), ...Object.entries(REPEATS).map(([v, n]) => el('option', { value: v, textContent: n })));
-$('#repeat').onchange = e => { picking.repeat = e.target.value || null; };
+$('#repeat').append(el('option', { value: '', textContent: 'nie powtarzaj' }), ...Object.entries(REPEATS).map(([v, n]) => el('option', { value: v, textContent: n })), el('option', { value: 'custom', textContent: 'co X dni' }));
+$('#repeat').onchange = e => {
+  picking.custom = e.target.value === 'custom';
+  picking.repeat = picking.custom ? null : e.target.value || null;
+  drawPicker();
+  if (picking.custom) $('#every-days').focus();
+};
+$('#every-days').oninput = e => {
+  const every = `d${e.target.value}`;
+  picking.repeat = customDays(every) ? every : null;
+  drawPicker();
+};
 $('#nodate').onclick = () => { picking.due = null; drawPicker(); };
 $('#cancel').onclick = () => $('#picker').close();
 $('#ok').onclick = () => { $('#picker').close(); picking.apply({ due: picking.due, backlog: picking.backlog, repeat: picking.repeat || null }); };
