@@ -68,7 +68,7 @@ function openGoal(g) {
   f.category.value = g?.category ?? (goalCategory === 'all' ? 'finance' : goalCategory);
   f.frequency.value = g?.frequency ?? 'month';
   f.date_from.value = g?.date_from ?? plus(0);
-  f.date_to.value = g?.date_to ?? `${new Date().getFullYear()}-12-31`;
+  f.date_to.value = g?.date_to ?? `${plus(31).slice(0, 4)}-12-31`;
   f.date_to.min = f.date_from.value;
   document.querySelector('#goal-delete').hidden = !g;
   document.querySelector('#goal').showModal();
