@@ -198,3 +198,7 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #pulpit .behind{color:#e5534b}
 .fit-days button.planned{border:2px dashed var(--a)}
 .fit-activity small{display:block;margin-top:6px;opacity:.75}
+/* pozycje w zakładkach jako osobne karty, żeby nie zlewały się na telefonie */
+:is(#list,#products,#goal-list,#coupon-list,#special-list,#special-done ul,#budget-entries)>li{margin:0 0 10px;padding:8px 10px;border:1px solid #8886;border-left:4px solid var(--a);border-radius:12px;background:#8882}
+:is(#products>li.missing,#goal-list>li.due,#coupon-list>li.soon,#special-list>li.soon){border-color:#e5534b;background:#e5534b1f}
+:is(#list>li.done,#goal-list>li.finished,#coupon-list>li.finished,#special-done li.finished){border-left-color:#8886}
