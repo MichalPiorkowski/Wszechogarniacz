@@ -59,7 +59,8 @@ function renderStock() {
     const li = el('li', { className: p.ordered ? 'ordered' : missing(p) ? 'missing' : '' });
     const name = el('button', { type: 'button', className: 'name', onclick: () => openProduct(p) });
     name.append(el('span', { textContent: p.name }),
-      el('small', { textContent: `${WAREHOUSES[p.warehouse] ?? 'Bez magazynu'} · ${round(p.qty)} / ${round(p.target)} ${p.unit}` + (missing(p) ? ` · brakuje ${round(p.target - p.qty)}` : '') + (p.ordered ? ' · zamówione' : '') }));
+      el('small', { textContent: WAREHOUSES[p.warehouse] ?? 'Bez magazynu' }),
+      el('small', { textContent: `${round(p.qty)} / ${round(p.target)} ${p.unit}` + (missing(p) ? ` · brakuje ${round(p.target - p.qty)}` : '') + (p.ordered ? ' · zamówione' : '') }));
     const step = d => changeProduct(p, { qty: Math.max(0, round(Number(p.qty) + d)) });
     li.append(name,
       el('button', { type: 'button', textContent: '−', ariaLabel: 'Zmniejsz ilość', onclick: () => step(-1) }),
