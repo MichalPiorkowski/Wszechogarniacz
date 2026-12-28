@@ -241,3 +241,6 @@ grant select, insert, update on public.shopping to authenticated;
 drop trigger if exists shopping_keep_newest on public.shopping;
 create trigger shopping_keep_newest before update on public.shopping
   for each row execute function public.keep_newest();
+
+-- Magazyn: oznaczenie, że produkt jest już zamówiony
+alter table public.stock add column if not exists ordered boolean not null default false;

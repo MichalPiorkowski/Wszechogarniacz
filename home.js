@@ -13,7 +13,7 @@ const MODULES = {
   stock: {
     name: 'Magazyn', icon: '📦',
     info: () => {
-      const n = stock.filter(p => !p.deleted && missing(p)).length;
+      const n = stock.filter(p => !p.deleted && toOrder(p)).length;
       return n ? { text: `${n} ${plural(n, 'produkt', 'produkty', 'produktów')} do uzupełnienia`, alert: true } : { text: 'Zapasy uzupełnione' };
     }
   },

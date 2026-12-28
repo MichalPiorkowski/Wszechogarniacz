@@ -13,6 +13,7 @@ const SEARCH = {
 
 function upgradeProduct(p) {
   p.warehouse ??= null; p.promo_url ??= null; p.promo_price ??= null; p.promo_until ??= null;
+  p.ordered ??= false;
   return p;
 }
 // tylko adresy http(s); wszystko inne (np. javascript:) odrzucamy
@@ -27,11 +28,14 @@ function promoText(p) {
   ].filter(Boolean).join(' ');
 }
 const missing = p => Number(p.qty) < Number(p.target);
+const toOrder = p => missing(p) && !p.ordered; // brakuje i jeszcze nie zamówione
 const round = n => Math.round(n * 1000) / 1000;
 
 function changeProduct(p, patch) {
   p = stock.find(x => x.id === p.id) ?? p; // synchronizacja mogła podmienić obiekt
-  Object.assign(p, patch, { updated_at: new Date().toISOString(), dirty: true });
+  // dostawa: gdy ilość rośnie i nic już nie brakuje, oznaczenie zamówienia znika
+  const delivered = Number(patch.qty) > Number(p.qty) && Number(patch.qty) >= Number(patch.target ?? p.target);
+  Object.assign(p, patch, delivered && { ordered: false }, { updated_at: new Date().toISOString(), dirty: true });
   persistStock(); render(); sync();
 }
 
@@ -48,18 +52,21 @@ function renderStock() {
     return b;
   }));
   const visible = all.filter(p => (category === 'all' || p.category === category) && (warehouse === 'all' || String(p.warehouse) === warehouse))
-    .sort((a, b) => missing(b) - missing(a) || a.name.localeCompare(b.name, 'pl'));
+    .sort((a, b) => toOrder(b) - toOrder(a) || missing(b) - missing(a) || a.name.localeCompare(b.name, 'pl'));
   document.querySelector('#products').replaceChildren(...visible.map(p => {
-    const li = el('li', { className: missing(p) ? 'missing' : '' });
+    const li = el('li', { className: p.ordered ? 'ordered' : missing(p) ? 'missing' : '' });
     const name = el('button', { type: 'button', className: 'name', onclick: () => openProduct(p) });
     name.append(el('span', { textContent: p.name }),
-      el('small', { textContent: `${WAREHOUSES[p.warehouse] ?? 'Bez magazynu'} · ${round(p.qty)} / ${round(p.target)} ${p.unit}` + (missing(p) ? ` · brakuje ${round(p.target - p.qty)}` : '') }));
+      el('small', { textContent: `${WAREHOUSES[p.warehouse] ?? 'Bez magazynu'} · ${round(p.qty)} / ${round(p.target)} ${p.unit}` + (missing(p) ? ` · brakuje ${round(p.target - p.qty)}` : '') + (p.ordered ? ' · zamówione' : '') }));
     const step = d => changeProduct(p, { qty: Math.max(0, round(Number(p.qty) + d)) });
     li.append(name,
       el('button', { type: 'button', textContent: '−', ariaLabel: 'Zmniejsz ilość', onclick: () => step(-1) }),
       el('button', { type: 'button', textContent: '+', ariaLabel: 'Zwiększ ilość', onclick: () => step(1) }));
     const links = el('div', { className: 'links' });
-    links.append(toListButton(p));
+    const ordered = el('input', { type: 'checkbox', checked: p.ordered, onchange: () => changeProduct(p, { ordered: ordered.checked }) });
+    const orderedLabel = el('label', { className: 'ordered-check' });
+    orderedLabel.append(ordered, 'Zamówione');
+    links.append(orderedLabel, toListButton(p));
     if (hasPromo(p)) {
       const url = safeUrl(p.promo_url);
       links.append(url ? extLink(`${promoText(p)} ↗`, url, 'promo') : el('span', { className: 'promo', textContent: promoText(p) }));
