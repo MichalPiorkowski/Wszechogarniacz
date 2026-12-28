@@ -8,7 +8,8 @@ const persistStock = () => save('wsz.stock', stock);
 
 const SEARCH = {
   Pepper: q => `https://www.pepper.pl/search?q=${encodeURIComponent(q)}`,
-  Blix: q => `https://blix.pl/szukaj/?szukaj=${encodeURIComponent(q)}`
+  Blix: q => `https://blix.pl/szukaj/?szukaj=${encodeURIComponent(q)}`,
+  Ceneo: q => `https://www.ceneo.pl/;szukaj-${encodeURIComponent(q).replace(/%20/g, '+')}`
 };
 
 function upgradeProduct(p) {
@@ -74,7 +75,9 @@ function renderStock() {
       const url = safeUrl(p.promo_url);
       links.append(url ? extLink(`${promoText(p)} ↗`, url, 'promo') : el('span', { className: 'promo', textContent: promoText(p) }));
     }
-    links.append(...Object.entries(SEARCH).map(([n, make]) => extLink(`Szukaj: ${n}`, make(p.name))));
+    const search = el('div', { className: 'search' });
+    search.append(...Object.entries(SEARCH).map(([n, make]) => extLink(n, make(p.name))));
+    links.append(search);
     li.append(links);
     return li;
   }));

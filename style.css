@@ -222,3 +222,5 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #products>li.ordered{border-color:#4c8dff;border-left-color:#4c8dff;background:#4c8dff1f}
 #products .ordered-check{display:flex;align-items:center;gap:6px;padding:4px 0}
 #products .ordered-check input{width:20px;height:20px;accent-color:#4c8dff}
+#products .search{display:flex;gap:24px;flex-basis:100%}
+#products .search a{padding:4px 0}
