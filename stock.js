@@ -29,6 +29,8 @@ function promoText(p) {
 }
 const missing = p => Number(p.qty) < Number(p.target);
 const toOrder = p => missing(p) && !p.ordered; // brakuje i jeszcze nie zamówione
+// jaka część oczekiwanego zapasu jest na stanie; bez oczekiwanego zapasu produkt trafia na koniec
+const level = p => Number(p.target) > 0 ? Number(p.qty) / Number(p.target) : Number.MAX_VALUE;
 const round = n => Math.round(n * 1000) / 1000;
 
 function changeProduct(p, patch) {
@@ -52,7 +54,7 @@ function renderStock() {
     return b;
   }));
   const visible = all.filter(p => (category === 'all' || p.category === category) && (warehouse === 'all' || String(p.warehouse) === warehouse))
-    .sort((a, b) => toOrder(b) - toOrder(a) || missing(b) - missing(a) || a.name.localeCompare(b.name, 'pl'));
+    .sort((a, b) => toOrder(b) - toOrder(a) || missing(b) - missing(a) || level(a) - level(b) || a.name.localeCompare(b.name, 'pl'));
   document.querySelector('#products').replaceChildren(...visible.map(p => {
     const li = el('li', { className: p.ordered ? 'ordered' : missing(p) ? 'missing' : '' });
     const name = el('button', { type: 'button', className: 'name', onclick: () => openProduct(p) });
