@@ -17,6 +17,8 @@
   <input name="password" type="password" placeholder="Hasło" autocomplete="current-password" required>
   <button>Zaloguj</button>
 </form>
+<input type="search" id="search" placeholder="Szukaj w całej aplikacji" aria-label="Szukaj" autocomplete="off">
+<div id="search-results" class="card" hidden></div>
 <div id="today" class="card"></div>
 <main id="home"></main>
 <button type="button" class="wide" id="push" hidden></button>
@@ -296,6 +298,7 @@
 <script src="dash.js"></script>
 <script src="coupons.js"></script>
 <script src="push.js"></script>
+<script src="search.js"></script>
 <script src="home.js"></script>
 <script src="app.js"></script>
 </body>

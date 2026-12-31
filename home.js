@@ -117,9 +117,11 @@ document.querySelector('#backup').onclick = downloadBackup;
 function renderHome() {
   const open = currentModule();
   renderSide(open);
-  $('#home').hidden = $('#today').hidden = $('#backup').hidden = Boolean(open);
+  const searching = renderSearch(!open);
+  $('#home').hidden = $('#today').hidden = $('#backup').hidden = Boolean(open) || searching;
   if (!open) renderToday();
   renderPushButton();
+  if (searching) document.querySelector('#push').hidden = true;
   document.querySelector('#push-note').hidden = Boolean(open);
   $('#back').hidden = !open;
   $('#heading').textContent = open ? MODULES[open].name : 'Wszechogarniacz';
