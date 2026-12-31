@@ -177,6 +177,8 @@
   <form method="dialog" id="goal-form" class="sheet">
     <label>Postanowienie <input name="title" maxlength="300" autocomplete="off" required></label>
     <label>Kategoria <select name="category"></select></label>
+    <label class="check"><input name="has_list" type="checkbox"> Lista</label>
+    <label>Pozycje listy (jedna w linii) <textarea name="items" rows="6" maxlength="10000"></textarea></label>
     <label>Cel liczbowy (opcjonalnie, np. 24) <input name="goal_count" type="number" min="1" max="100000" step="1" inputmode="numeric"></label>
     <label>Zaliczanie <select name="source"></select></label>
     <label>Weryfikacja <select name="frequency"></select></label>

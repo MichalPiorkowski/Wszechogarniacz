@@ -224,3 +224,8 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #products .ordered-check input{width:20px;height:20px;accent-color:#4c8dff}
 #products .search{display:flex;gap:24px;flex-basis:100%}
 #products .search a{padding:4px 0}
+#goal-list summary{cursor:pointer;padding:6px 0;font-size:.9rem}
+#goal-list .items{margin:0;padding:0}
+#goal-list .items li{padding:0;margin:0}
+#goal-list .items label{display:flex;align-items:center;gap:10px;width:100%;padding:8px 0}
+#goal-list .items input{flex:none}

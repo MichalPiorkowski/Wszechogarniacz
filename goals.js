@@ -7,7 +7,7 @@ let goals, goalCategory = 'all', editingGoal = null;
 
 const persistGoals = () => save('wsz.goals', goals);
 // wszystkie wiersze wysyłane razem muszą mieć te same pola
-function upgradeGoal(g) { g.check_day ??= null; g.goal_count ??= null; g.progress ??= []; g.source ??= null; return g; }
+function upgradeGoal(g) { g.check_day ??= null; g.goal_count ??= null; g.progress ??= []; g.source ??= null; g.items ??= null; return g; }
 
 function addPeriod(date, frequency) {
   const { days, months } = FREQUENCIES[frequency];
@@ -72,6 +72,47 @@ function progressBlock(g) {
   return box;
 }
 
+// lista rzeczy do odhaczenia: postęp to liczba zaznaczonych pozycji
+const openLists = new Set(); // rozwinięte listy zostają otwarte po odświeżeniu widoku
+function listBlock(g) {
+  const done = g.items.filter(i => i.done).length, total = g.items.length;
+  const box = el('div', { className: 'progress' });
+  const details = el('details', { open: openLists.has(g.id) });
+  details.ontoggle = () => { openLists[details.open ? 'add' : 'delete'](g.id); };
+  const list = el('ul', { className: 'items' });
+  list.append(...g.items.map(item => {
+    const li = el('li', { className: item.done ? 'done' : '' }), label = el('label', {});
+    const check = el('input', { type: 'checkbox', checked: item.done, onchange: () => {
+      const now = goals.find(x => x.id === g.id);
+      changeGoal(now, { items: now.items.map(x => x.id === item.id ? { ...x, done: check.checked } : x) });
+    } });
+    label.append(check, el('span', { textContent: item.title }));
+    li.append(label);
+    return li;
+  }));
+  details.append(el('summary', { textContent: `Lista: ${done} / ${total} · ${Math.round(done / total * 100)}%` + (done === total ? ' 🎉' : '') }), list);
+  box.append(el('progress', { max: total, value: done }), details);
+  return box;
+}
+
+// jedna linia = jedna pozycja; zaznaczenie zostaje przy pozycji o tej samej nazwie
+function parseItems(text, old) {
+  const left = [...(old ?? [])];
+  return text.split('\n').map(line => line.trim()).filter(Boolean).map(title => {
+    const at = left.findIndex(i => i.title === title);
+    return at < 0 ? { id: crypto.randomUUID(), title, done: false } : left.splice(at, 1)[0];
+  });
+}
+
+// lista zastępuje cel liczbowy, więc pokazujemy tylko jedno z nich
+function toggleListFields() {
+  const f = document.querySelector('#goal-form').elements, on = f.has_list.checked;
+  f.items.closest('label').hidden = !on;
+  f.goal_count.closest('label').hidden = on;
+  f.source.closest('label').hidden = on || !SIMKL_ID;
+  f.goal_count.required = !on && Boolean(f.source.value);
+}
+
 let loggingId = null;
 function openLog(g) {
   loggingId = g.id;
@@ -118,7 +159,8 @@ function renderGoals() {
       el('small', { textContent: due ? 'Czas na weryfikację' : next ? `Następna weryfikacja: ${shortDate(next)}` : 'Zakończone' }));
     if (last) name.append(el('small', { textContent: `Ostatnio (${shortDate(last.date)}): ${last.ok ? 'dobrze' : 'słabo'} · dobrze ${g.checks.filter(c => c.ok).length} z ${g.checks.length}` }));
     li.append(name);
-    if (g.goal_count) li.append(progressBlock(g));
+    if (g.items?.length) li.append(listBlock(g));
+    else if (g.goal_count) li.append(progressBlock(g));
     if (due) {
       const row = el('div', { className: 'verify' });
       row.append(el('button', { type: 'button', textContent: '✓ Idzie dobrze', onclick: () => verify(g, true) }),
@@ -137,8 +179,9 @@ function openGoal(g) {
   f.frequency.value = g?.frequency ?? 'month';
   f.goal_count.value = g?.goal_count ?? '';
   f.source.value = g?.source ?? '';
-  f.goal_count.required = Boolean(f.source.value);
-  f.source.closest('label').hidden = !SIMKL_ID;
+  f.has_list.checked = Boolean(g?.items?.length);
+  f.items.value = (g?.items ?? []).map(i => i.title).join('\n');
+  toggleListFields();
   f.check_day.value = g ? g.check_day ?? '' : 6;
   f.date_from.value = g?.date_from ?? plus(0);
   f.date_to.value = g?.date_to ?? `${plus(31).slice(0, 4)}-12-31`;
@@ -157,7 +200,8 @@ function initGoals() {
   f.frequency.append(...options(Object.entries(FREQUENCIES).map(([v, x]) => [v, x.name])));
   f.check_day.append(...options([['', 'dowolny'], ...WEEKDAYS.map((n, i) => [i + 1, n])]));
   f.source.append(...options([['', 'ręcznie'], ...Object.entries(SIMKL_SOURCES)]));
-  f.source.onchange = () => { f.goal_count.required = Boolean(f.source.value); };
+  f.source.onchange = toggleListFields;
+  f.has_list.onchange = toggleListFields;
   f.date_from.onchange = () => { f.date_to.min = f.date_from.value; };
   document.querySelector('#log-close').onclick = () => document.querySelector('#log').close();
   document.querySelector('#log-form').onsubmit = e => {
@@ -178,7 +222,9 @@ function initGoals() {
     if (!title) return;
     let g = editingGoal && goals.find(x => x.id === editingGoal.id);
     if (!g) { g = { id: crypto.randomUUID(), checks: [], progress: [], deleted: false, created_at: new Date().toISOString() }; goals.push(g); }
-    changeGoal(g, { title, category: f.category.value, goal_count: Number(f.goal_count.value) || null, source: f.source.value || null, frequency: f.frequency.value, check_day: Number(f.check_day.value) || null, date_from: f.date_from.value, date_to: f.date_to.value });
-    if (f.source.value) simklSync(true);
+    const items = f.has_list.checked ? parseItems(f.items.value, g.items) : [];
+    const list = items.length > 0;
+    changeGoal(g, { title, items: list ? items : null, category: f.category.value, goal_count: list ? null : Number(f.goal_count.value) || null, source: list ? null : f.source.value || null, frequency: f.frequency.value, check_day: Number(f.check_day.value) || null, date_from: f.date_from.value, date_to: f.date_to.value });
+    if (!list && f.source.value) simklSync(true);
   };
 }

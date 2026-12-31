@@ -244,3 +244,6 @@ create trigger shopping_keep_newest before update on public.shopping
 
 -- Magazyn: oznaczenie, że produkt jest już zamówiony
 alter table public.stock add column if not exists ordered boolean not null default false;
+
+-- Postanowienia: lista pozycji do odhaczenia
+alter table public.resolutions add column if not exists items jsonb;
