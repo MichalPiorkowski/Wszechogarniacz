@@ -21,6 +21,7 @@
 <div id="search-results" class="card" hidden></div>
 <details id="today" class="card"><summary></summary><div></div></details>
 <main id="home"></main>
+<button type="button" class="wide" id="tiles-edit">⚙ Układ kafelków</button>
 <button type="button" class="wide" id="push" hidden></button>
 <p id="push-note" role="status"></p>
 <button type="button" class="wide" id="backup">⬇ Pobierz kopię danych</button>
@@ -138,6 +139,11 @@
     <label>Notatka <input name="note" maxlength="500" autocomplete="off"></label>
     <div class="row"><button type="button" id="health-cancel">Anuluj</button><button type="button" id="health-delete">Usuń</button><button>Zapisz</button></div>
   </form>
+</dialog>
+<dialog id="tiles">
+  <b>Układ kafelków</b>
+  <ul id="tile-list"></ul>
+  <button type="button" class="wide" id="tiles-close">Gotowe</button>
 </dialog>
 <dialog id="product">
   <form method="dialog" id="product-form" class="sheet">

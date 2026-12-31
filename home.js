@@ -33,6 +33,32 @@ const MODULES = {
   }
 };
 
+// kolejność i widoczność kafelków: osobne dla każdego urządzenia
+const tileLayout = () => load('wsz.tiles', { order: [], hidden: [] });
+function moduleOrder() {
+  const all = Object.keys(MODULES), saved = tileLayout().order.filter(id => all.includes(id));
+  return [...saved, ...all.filter(id => !saved.includes(id))]; // nowe moduły trafiają na koniec
+}
+const shownModules = () => moduleOrder().filter(id => !tileLayout().hidden.includes(id));
+
+function drawTileList() {
+  const order = moduleOrder(), { hidden } = tileLayout();
+  const store = patch => { save('wsz.tiles', { order, hidden, ...patch }); drawTileList(); renderHome(); };
+  const move = (from, step) => {
+    const next = [...order];
+    [next[from], next[from + step]] = [next[from + step], next[from]];
+    store({ order: next });
+  };
+  document.querySelector('#tile-list').replaceChildren(...order.map((id, i) => {
+    const { name, icon } = MODULES[id], li = el('li', {}), label = el('label', {});
+    const check = el('input', { type: 'checkbox', checked: !hidden.includes(id), onchange: () => store({ hidden: check.checked ? hidden.filter(x => x !== id) : [...hidden, id] }) });
+    label.append(check, el('span', { textContent: `${icon} ${name}` }));
+    const arrow = (text, step, title) => el('button', { type: 'button', textContent: text, ariaLabel: `${title}: ${name}`, disabled: !order[i + step], onclick: () => move(i, step) });
+    li.append(label, arrow('▲', -1, 'Wyżej'), arrow('▼', 1, 'Niżej'));
+    return li;
+  }));
+}
+
 let openedFromHome = false;
 const currentModule = () => { const id = location.hash.slice(1); return Object.hasOwn(MODULES, id) ? id : null; };
 
@@ -54,10 +80,11 @@ function renderSide(open) {
   $('#side').hidden = !open;
   $('#menu').hidden = !open;
   // kropka na ☰, gdy inny moduł wymaga uwagi
-  $('#menu').className = Object.entries(MODULES).some(([id, m]) => id !== open && m.info().alert) ? 'alert' : '';
+  $('#menu').className = shownModules().some(id => id !== open && MODULES[id].info().alert) ? 'alert' : '';
   if (!open) toggleMenu(false);
   if (!open) return;
-  $('#side').replaceChildren(...Object.entries(MODULES).map(([id, m]) => {
+  $('#side').replaceChildren(...moduleOrder().filter(id => id === open || shownModules().includes(id)).map(id => {
+    const m = MODULES[id];
     const { text, alert } = m.info();
     const link = el('a', { href: `#${id}`, className: alert ? 'alert' : '', title: text, onclick: e => {
       // zamiana wpisu w historii: „Wstecz” nadal prowadzi na ekran główny
@@ -123,13 +150,15 @@ function initHome() {
   const box = document.querySelector('#today');
   box.open = load('wsz.todayOpen', false);
   box.ontoggle = () => save('wsz.todayOpen', box.open);
+  document.querySelector('#tiles-edit').onclick = () => { drawTileList(); document.querySelector('#tiles').showModal(); };
+  document.querySelector('#tiles-close').onclick = () => document.querySelector('#tiles').close();
 }
 
 function renderHome() {
   const open = currentModule();
   renderSide(open);
   const searching = renderSearch(!open);
-  $('#home').hidden = $('#today').hidden = $('#backup').hidden = Boolean(open) || searching;
+  $('#home').hidden = $('#today').hidden = $('#backup').hidden = $('#tiles-edit').hidden = Boolean(open) || searching;
   if (!open) renderToday();
   renderPushButton();
   if (searching) document.querySelector('#push').hidden = true;
@@ -137,7 +166,8 @@ function renderHome() {
   $('#back').hidden = !open;
   $('#heading').textContent = open ? MODULES[open].name : 'Wszechogarniacz';
   for (const id of Object.keys(MODULES)) document.getElementById(id).hidden = id !== open;
-  $('#home').replaceChildren(...Object.entries(MODULES).map(([id, m]) => {
+  $('#home').replaceChildren(...shownModules().map(id => {
+    const m = MODULES[id];
     const { text, alert } = m.info();
     const tile = el('a', { href: `#${id}`, className: alert ? 'tile alert' : 'tile', onclick: () => { openedFromHome = true; } });
     tile.append(el('span', { className: 'icon', textContent: m.icon, ariaHidden: 'true' }), el('b', { textContent: m.name }), el('span', { textContent: text }));
