@@ -293,6 +293,7 @@ initReceipts();
 initCoupons();
 initSpecials();
 initPulpit();
+initHome();
 receiveShare();
 render(); sync();
 if (location.hash === '#pulpit') loadSources();

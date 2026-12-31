@@ -101,7 +101,12 @@ function renderToday() {
     if (more > 0) links.push(el('a', { href: `#${group[0].module}`, className: 'more', textContent: `+ jeszcze ${more}`, onclick: () => { openedFromHome = true; } }));
     return links;
   });
-  document.querySelector('#today').replaceChildren(el('h2', { textContent: 'Dziś' }), ...(rows.length ? rows : [el('small', { textContent: 'Nic pilnego ✓' })]));
+  const count = todayItems().reduce((n, group) => n + group.length, 0);
+  const summary = document.querySelector('#today summary');
+  summary.textContent = count ? `Dziś (${count})` : 'Dziś: nic pilnego ✓';
+  // czerwono, gdy coś jest po terminie: widać to także po zwinięciu
+  summary.className = todayItems().flat().some(item => item.late) ? 'behind' : '';
+  document.querySelector('#today div').replaceChildren(...rows);
 }
 
 // kopia wszystkich danych do pliku na urządzeniu; nic nie wysyłamy
@@ -113,6 +118,12 @@ function downloadBackup() {
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 document.querySelector('#backup').onclick = downloadBackup;
+// „Dziś” domyślnie zwinięte; zapamiętujemy wybór (wywoływane z app.js, gdy load i save już są)
+function initHome() {
+  const box = document.querySelector('#today');
+  box.open = load('wsz.todayOpen', false);
+  box.ontoggle = () => save('wsz.todayOpen', box.open);
+}
 
 function renderHome() {
   const open = currentModule();
