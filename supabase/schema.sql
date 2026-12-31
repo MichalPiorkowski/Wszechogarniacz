@@ -247,3 +247,34 @@ alter table public.stock add column if not exists ordered boolean not null defau
 
 -- Postanowienia: lista pozycji do odhaczenia
 alter table public.resolutions add column if not exists items jsonb;
+
+-- Powiadomienia o 9:00. Obie tabele widzi tylko funkcja „push” (klucz serwerowy).
+create table if not exists public.push_subscriptions (
+  endpoint text primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  p256dh text not null,
+  auth text not null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.push_config (
+  id integer primary key check (id = 1),
+  public_key text not null,
+  private_jwk jsonb not null,
+  last_sent date
+);
+alter table public.push_subscriptions enable row level security;
+alter table public.push_config enable row level security;
+revoke all on public.push_subscriptions, public.push_config from anon, authenticated;
+grant select, insert, update, delete on public.push_subscriptions, public.push_config to service_role;
+grant select on public.tasks, public.budget_categories, public.budget_entries, public.specials, public.coupons, public.resolutions to service_role;
+
+-- harmonogram: 7:00 i 8:00 UTC, funkcja wysyła tylko wtedy, gdy w Polsce jest 9:00 (czas letni i zimowy)
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+select cron.schedule('wsz-powiadomienia', '0 7,8 * * *', $job$
+  select net.http_post(
+    url := 'https://rnvofboodsdvbtihhtxl.supabase.co/functions/v1/push',
+    headers := '{"Content-Type":"application/json"}'::jsonb,
+    body := '{"action":"daily"}'::jsonb
+  );
+$job$);

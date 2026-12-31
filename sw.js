@@ -1,6 +1,6 @@
 importScripts('version.js');
 const CACHE = `wsz-${self.APP_VERSION}`;
-const FILES = ['./', 'index.html', 'style.css', 'app.js', 'stock.js', 'shopping.js', 'home.js', 'goals.js', 'simkl.js', 'budget.js', 'receipts.js', 'coupons.js', 'specials.js', 'dash.js', 'config.js', 'version.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'index.html', 'style.css', 'app.js', 'stock.js', 'shopping.js', 'home.js', 'push.js', 'goals.js', 'simkl.js', 'budget.js', 'receipts.js', 'coupons.js', 'specials.js', 'dash.js', 'config.js', 'version.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 // stare kopie usuwamy, żeby offline nie wracała poprzednia wersja
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
@@ -22,4 +22,15 @@ self.addEventListener('fetch', e => {
     if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});
+
+// codzienne powiadomienie z funkcji „push”
+self.addEventListener('push', e => {
+  let data = {};
+  try { data = e.data.json(); } catch {}
+  e.waitUntil(self.registration.showNotification(data.title || 'Wszechogarniacz', { body: data.body || '', icon: 'icon-192.png', tag: 'wsz-dzis' }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(open => open[0] ? open[0].focus() : self.clients.openWindow('./')));
 });

@@ -116,6 +116,8 @@ function renderHome() {
   renderSide(open);
   $('#home').hidden = $('#today').hidden = $('#backup').hidden = Boolean(open);
   if (!open) renderToday();
+  renderPushButton();
+  document.querySelector('#push-note').hidden = Boolean(open);
   $('#back').hidden = !open;
   $('#heading').textContent = open ? MODULES[open].name : 'Wszechogarniacz';
   for (const id of Object.keys(MODULES)) document.getElementById(id).hidden = id !== open;

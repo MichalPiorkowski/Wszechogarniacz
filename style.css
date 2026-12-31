@@ -237,3 +237,5 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #today .late-item small{color:#e5534b;opacity:1;font-weight:600}
 #today .more{justify-content:center;opacity:.7;font-size:.85rem}
 #backup{margin-top:16px}
+#push-note{margin:4px 0;font-size:.85rem;text-align:center}
+#push-note:empty{display:none}
