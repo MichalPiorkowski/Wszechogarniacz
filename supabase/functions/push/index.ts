@@ -129,7 +129,8 @@ function isDue(g, today) {
 async function todayLines(user, today) {
   const month = today.slice(0, 7), [y, m] = month.split('-').map(Number), last = lastDay(y, m - 1);
   const own = `user_id=eq.${user}&deleted=is.false`;
-  const [tasks, categories, entries, specials, coupons, goals] = await Promise.all([
+  const [visits, tasks, categories, entries, specials, coupons, goals] = await Promise.all([
+    db(`health?${own}&kind=eq.visit&date=gte.${today}&date=lte.${plus(today, 1)}&select=title,date,at_time&order=date,at_time`),
     db(`tasks?${own}&done=is.false&bucket=neq.backlog&due=lte.${today}&select=title&order=due`),
     db(`budget_categories?${own}&kind=eq.expense&due_day=not.is.null&select=id,name,plan,due_day&order=due_day`),
     db(`budget_entries?${own}&date=gte.${month}-01&date=lte.${month}-${last}&select=category_id`),
@@ -142,6 +143,7 @@ async function todayLines(user, today) {
       && `${month}-${String(Math.min(c.due_day, last)).padStart(2, '0')}` <= plus(today, 3)).map(c => c.name)
     .concat(specials.filter(s => Number(s.amount) > Number(s.saved) || s.due <= plus(today, 7)).map(s => s.title));
   return [
+    ...visits.map(v => `🩺 ${v.title} (${v.date === today ? 'dziś' : 'jutro'}${v.at_time ? ` ${v.at_time}` : ''})`),
     ...tasks.map(t => `✅ ${t.title}`),
     ...payments.map(name => `💰 ${name}`),
     ...coupons.map(c => `🎟️ ${c.title}`),

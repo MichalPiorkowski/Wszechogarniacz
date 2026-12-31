@@ -2,6 +2,7 @@
 // Nowy moduł = kolejny wpis tutaj i sekcja o tym samym id w index.html.
 const MODULES = {
   pulpit: { name: 'Pulpit', icon: '📊', info: () => pulpitTile() },
+  health: { name: 'Zdrowie', icon: '❤️', info: () => healthTile() },
   todo: {
     name: 'To-do', icon: '✅',
     info: () => {
@@ -84,7 +85,9 @@ function todayItems() {
   const ending = coupons.filter(c => !c.deleted && endsSoon(c)).sort((a, b) => a.valid_until.localeCompare(b.valid_until))
     .map(c => ({ icon: '🎟️', module: 'coupons', title: c.title, note: couponDaysLeft(c) }));
   const verify = goals.filter(g => !g.deleted && isDue(g)).map(g => ({ icon: '🎯', module: 'goals', title: g.title, note: 'do weryfikacji' }));
-  return [tasksNow, payments, ending, verify];
+  const visits = visitsSoon().map(v => ({ icon: '🩺', module: 'health', title: v.title, note: visitWhen(v) }));
+  const meds = medsLeft().map(m => ({ icon: '💊', module: 'health', title: m.title, note: 'do wzięcia' }));
+  return [visits, meds, tasksNow, payments, ending, verify];
 }
 
 function renderToday() {

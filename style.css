@@ -239,3 +239,29 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #backup{margin-top:16px}
 #push-note{margin:4px 0;font-size:.85rem;text-align:center}
 #push-note:empty{display:none}
+#health-tabs{margin-top:4px}
+#measure-types button{padding:8px 4px;font-size:.85rem}
+#health-list,#health-past ul{margin:0}
+#health li{margin:0 0 8px;padding:6px 10px;border:1px solid #8886;border-left:4px solid var(--a);border-radius:12px;background:#8882}
+#health li.soon{border-color:#e5534b;background:#e5534b1f}
+#health li.done,#health li.finished{border-left-color:#8886}
+#health .name{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;min-width:0}
+#health small{opacity:.7}
+#health-empty{opacity:.7;text-align:center}
+#health-past summary{cursor:pointer;margin:8px 0}
+/* wykres pomiarów: paleta domyślna, serie 1 i 2 */
+.chart{margin:10px 0;--s0:#257de0;--s1:#f47230;--surface:Canvas}
+@media (prefers-color-scheme:dark){.chart{--s0:#338ced;--s1:#e76624}}
+.chart svg{width:100%;height:auto;touch-action:pan-y}
+.chart text{fill:currentColor;opacity:.65;font-size:10px}
+.chart .grid{stroke:#8884;stroke-width:1}
+.chart .line{fill:none;stroke-width:2;stroke-linejoin:round}
+.chart .dot{stroke:var(--surface);stroke-width:2}
+.chart .line.s0{stroke:var(--s0)}
+.chart .line.s1{stroke:var(--s1)}
+.chart .dot.s0{fill:var(--s0)}
+.chart .dot.s1{fill:var(--s1)}
+.legend{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%;margin-left:6px}
+.legend i.s0{background:var(--s0)}
+.legend i.s1{background:var(--s1)}

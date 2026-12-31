@@ -278,3 +278,30 @@ select cron.schedule('wsz-powiadomienia', '0 7,8 * * *', $job$
     body := '{"action":"daily"}'::jsonb
   );
 $job$);
+
+-- Zdrowie: leki, wizyty i pomiary
+create table if not exists public.health (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  kind text not null check (kind in ('med','visit','measure')),
+  title text not null check (char_length(title) between 1 and 200),
+  note text,
+  date date,
+  at_time text,
+  value numeric,
+  value2 numeric,
+  unit text,
+  log jsonb not null default '[]',
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.health enable row level security;
+drop policy if exists "own health" on public.health;
+create policy "own health" on public.health for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.health to authenticated;
+grant select on public.health to service_role;
+drop trigger if exists health_keep_newest on public.health;
+create trigger health_keep_newest before update on public.health
+  for each row execute function public.keep_newest();

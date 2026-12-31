@@ -26,6 +26,15 @@
 <div id="shade"></div>
 <nav id="side" aria-label="Moduły" hidden></nav>
 <div id="content">
+<section id="health" hidden>
+<nav id="health-tabs"></nav>
+<button type="button" class="wide" id="new-health"></button>
+<nav id="measure-types"></nav>
+<div id="health-chart"></div>
+<p id="health-empty">Nic tu jeszcze nie ma.</p>
+<ul id="health-list"></ul>
+<details id="health-past"><summary></summary><ul></ul></details>
+</section>
 <section id="todo" hidden>
 <nav id="tabs"></nav>
 <form id="add">
@@ -112,6 +121,20 @@
     <label>Kategoria <select name="category"></select></label>
     <label>Sklep <input name="shop" list="shop-names" maxlength="100" autocomplete="off"></label>
     <div class="row"><button type="button" id="shop-cancel">Anuluj</button><button type="button" id="shop-delete">Usuń</button><button>Zapisz</button></div>
+  </form>
+</dialog>
+<dialog id="health-item">
+  <form method="dialog" id="health-form" class="sheet">
+    <input type="hidden" name="kind">
+    <label>Nazwa <input name="title" maxlength="200" autocomplete="off" required></label>
+    <datalist id="measure-names"></datalist>
+    <label>Data <input name="date" type="date"></label>
+    <label>Godzina <input name="at_time" type="time"></label>
+    <label>Wartość <input name="value" type="number" min="0" max="100000" step="any" inputmode="decimal"></label>
+    <label>Dolna wartość <input name="value2" type="number" min="0" max="100000" step="any" inputmode="decimal"></label>
+    <label>Jednostka <input name="unit" maxlength="20" autocomplete="off"></label>
+    <label>Notatka <input name="note" maxlength="500" autocomplete="off"></label>
+    <div class="row"><button type="button" id="health-cancel">Anuluj</button><button type="button" id="health-delete">Usuń</button><button>Zapisz</button></div>
   </form>
 </dialog>
 <dialog id="product">
@@ -264,6 +287,7 @@
 <script src="config.js"></script>
 <script src="stock.js"></script>
 <script src="shopping.js"></script>
+<script src="health.js"></script>
 <script src="goals.js"></script>
 <script src="simkl.js"></script>
 <script src="budget.js"></script>
