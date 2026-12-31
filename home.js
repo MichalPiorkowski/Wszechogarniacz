@@ -68,10 +68,54 @@ function renderSide(open) {
   }));
 }
 
+// „Dziś”: w jednym miejscu to, co wymaga uwagi (celowo bez kwot)
+const TODAY_LIMIT = 5; // tyle pozycji z jednej grupy, resztę zliczamy
+function todayItems() {
+  const today = plus(0), when = d => d < today ? `po terminie: ${label(d)}` : label(d);
+  const tasksNow = tasks.filter(t => !t.deleted && !t.done && inTab(t, 'today'))
+    .sort((a, b) => a.due.localeCompare(b.due))
+    .map(t => ({ icon: '✅', module: 'todo', title: t.title, note: when(t.due), late: t.due < today }));
+  const month = thisMonth();
+  const payments = unpaid(month).map(c => ({ title: c.name, date: dueDate(c, month), module: 'budget' })).filter(p => p.date <= plus(3))
+    // wydatki specjalne: tydzień przed terminem, a nieodłożone w całości już 30 dni przed
+    .concat(openSpecials().filter(s => specialUrgent(s) || s.due <= plus(7)).map(s => ({ title: s.title, date: s.due, module: 'specials' })))
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map(p => ({ icon: '💰', module: p.module, title: p.title, note: when(p.date), late: p.date < today }));
+  const ending = coupons.filter(c => !c.deleted && endsSoon(c)).sort((a, b) => a.valid_until.localeCompare(b.valid_until))
+    .map(c => ({ icon: '🎟️', module: 'coupons', title: c.title, note: couponDaysLeft(c) }));
+  const verify = goals.filter(g => !g.deleted && isDue(g)).map(g => ({ icon: '🎯', module: 'goals', title: g.title, note: 'do weryfikacji' }));
+  return [tasksNow, payments, ending, verify];
+}
+
+function renderToday() {
+  const rows = todayItems().flatMap(group => {
+    const links = group.slice(0, TODAY_LIMIT).map(item => {
+      const a = el('a', { href: `#${item.module}`, className: item.late ? 'late-item' : '', onclick: () => { openedFromHome = true; } });
+      a.append(el('span', { textContent: item.icon, ariaHidden: 'true' }), el('b', { textContent: item.title }), el('small', { textContent: item.note }));
+      return a;
+    });
+    const more = group.length - links.length;
+    if (more > 0) links.push(el('a', { href: `#${group[0].module}`, className: 'more', textContent: `+ jeszcze ${more}`, onclick: () => { openedFromHome = true; } }));
+    return links;
+  });
+  document.querySelector('#today').replaceChildren(el('h2', { textContent: 'Dziś' }), ...(rows.length ? rows : [el('small', { textContent: 'Nic pilnego ✓' })]));
+}
+
+// kopia wszystkich danych do pliku na urządzeniu; nic nie wysyłamy
+function downloadBackup() {
+  const data = Object.fromEntries(COLLECTIONS.map(c => [c.table, c.get().filter(r => !r.deleted).map(({ dirty, ...r }) => r)]));
+  const file = new Blob([JSON.stringify({ app: 'Wszechogarniacz', version: window.APP_VERSION, saved_at: new Date().toISOString(), data }, null, 2)], { type: 'application/json' });
+  const link = el('a', { href: URL.createObjectURL(file), download: `wszechogarniacz-kopia-${plus(0)}.json` });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+document.querySelector('#backup').onclick = downloadBackup;
+
 function renderHome() {
   const open = currentModule();
   renderSide(open);
-  $('#home').hidden = Boolean(open);
+  $('#home').hidden = $('#today').hidden = $('#backup').hidden = Boolean(open);
+  if (!open) renderToday();
   $('#back').hidden = !open;
   $('#heading').textContent = open ? MODULES[open].name : 'Wszechogarniacz';
   for (const id of Object.keys(MODULES)) document.getElementById(id).hidden = id !== open;
