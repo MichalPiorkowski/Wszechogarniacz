@@ -74,6 +74,20 @@ function progressBlock(g) {
 
 // lista rzeczy do odhaczenia: postęp to liczba zaznaczonych pozycji
 const openLists = new Set(); // rozwinięte listy zostają otwarte po odświeżeniu widoku
+const linkingLists = new Set(); // listy, w których właśnie wybieramy tytuły z Simkl
+function simklPicker(g, item) {
+  const select = el('select', { ariaLabel: `Tytuł w Simkl: ${item.title}` });
+  select.append(el('option', { value: 'none', textContent: 'bez powiązania' }),
+    ...Object.entries(simkl.library).sort((a, b) => a[1].title.localeCompare(b[1].title, 'pl')).map(([value, x]) => el('option', { value, textContent: x.title })));
+  select.value = item.simkl && simkl.library[item.simkl] ? item.simkl : 'none';
+  select.onchange = () => {
+    const now = goals.find(x => x.id === g.id);
+    changeGoal(now, { items: now.items.map(x => x.id !== item.id ? x
+      : select.value === 'none' ? { id: x.id, title: x.title, done: x.done, simkl: 'none' } : linkedItem(x, select.value)) });
+  };
+  return select;
+}
+
 function listBlock(g) {
   const done = g.items.filter(i => i.done).length, total = g.items.length;
   const box = el('div', { className: 'progress' });
@@ -86,11 +100,18 @@ function listBlock(g) {
       const now = goals.find(x => x.id === g.id);
       changeGoal(now, { items: now.items.map(x => x.id === item.id ? { ...x, done: check.checked } : x) });
     } });
-    label.append(check, el('span', { textContent: item.title }));
+    const name = el('span', { textContent: item.title });
+    if (item.simkl && item.simkl !== 'none') name.append(el('small', { textContent: `Odcinki: ${item.watched} / ${item.total || '?'}` }));
+    label.append(check, name);
     li.append(label);
+    if (linkingLists.has(g.id)) li.append(simklPicker(g, item));
     return li;
   }));
   details.append(el('summary', { textContent: `Lista: ${done} / ${total} · ${Math.round(done / total * 100)}%` + (done === total ? ' 🎉' : '') }), list);
+  // ręczne powiązanie, gdy nazwa na liście różni się od tytułu w Simkl
+  if (simkl?.library) details.append(el('button', { type: 'button', className: 'link-simkl', textContent: linkingLists.has(g.id) ? 'Gotowe' : '🔗 Powiąż z Simkl', onclick: () => {
+    linkingLists[linkingLists.has(g.id) ? 'delete' : 'add'](g.id); render();
+  } }));
   box.append(el('progress', { max: total, value: done }), details);
   return box;
 }
@@ -225,6 +246,6 @@ function initGoals() {
     const items = f.has_list.checked ? parseItems(f.items.value, g.items) : [];
     const list = items.length > 0;
     changeGoal(g, { title, items: list ? items : null, category: f.category.value, goal_count: list ? null : Number(f.goal_count.value) || null, source: list ? null : f.source.value || null, frequency: f.frequency.value, check_day: Number(f.check_day.value) || null, date_from: f.date_from.value, date_to: f.date_to.value });
-    if (!list && f.source.value) simklSync(true);
+    if (list || f.source.value) simklSync(true);
   };
 }

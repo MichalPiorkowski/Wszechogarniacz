@@ -100,11 +100,44 @@ function creditSimkl(g) {
   if (added.length || kept.length !== g.progress.length) changeGoal(g, { progress: [...kept, ...added] });
 }
 
+// --- odcinki przy pozycjach listy w postanowieniach ---
+const wantsSimkl = g => !g.deleted && Boolean(g.source || g.items?.length);
+const sameTitle = text => String(text).toLocaleLowerCase('pl').normalize('NFD').replace(/[^\p{L}\p{N}]/gu, '');
+
+// cała biblioteka anime, wszystkie statusy: tytuł i liczba odcinków
+function simklLibrary(entries) {
+  const library = {};
+  for (const e of entries) {
+    const media = e.show ?? e.anime ?? {}, id = media.ids?.simkl;
+    if (!id) continue;
+    library[id] = { title: media.title || 'bez tytułu', status: e.status ?? null, watched: e.watched_episodes_count ?? 0, total: e.total_episodes_count ?? 0 };
+  }
+  return library;
+}
+
+// pozycja listy + wpis z Simkl; ukończone anime odhacza się samo (nigdy nie odznaczamy)
+function linkedItem(item, id) {
+  const found = simkl?.library?.[id];
+  if (!found) return item;
+  const done = found.status === 'completed';
+  return { ...item, simkl: String(id), watched: done ? found.total : found.watched, total: found.total, done: item.done || done };
+}
+
+function trackLists() {
+  if (!simkl?.library) return;
+  const byTitle = new Map(Object.entries(simkl.library).map(([id, x]) => [sameTitle(x.title), id]));
+  for (const g of goals.filter(g => !g.deleted && g.items?.length)) {
+    // 'none' = świadomie bez powiązania
+    const items = g.items.map(i => i.simkl === 'none' ? i : linkedItem(i, i.simkl ?? byTitle.get(sameTitle(i.title))));
+    if (JSON.stringify(items) !== JSON.stringify(g.items)) changeGoal(g, { items });
+  }
+}
+
 async function simklSync(force = false) {
   if (!SIMKL_ID) return;
   if (simklBusy) { simklAgain ||= force; return; }
   simkl = load('wsz.simkl', null); // inna karta mogła odświeżyć token
-  if (!simkl || !goals.some(g => !g.deleted && g.source)) return renderSimkl();
+  if (!simkl || !goals.some(wantsSimkl)) return renderSimkl();
   if (!force && Date.now() - simkl.checked < SIMKL_PAUSE) return;
   simklBusy = true; simklNote = 'Sprawdzam…'; renderSimkl();
   // odłączenie lub wylogowanie w trakcie pobierania unieważnia wynik
@@ -129,11 +162,18 @@ async function simklSync(force = false) {
       items = { ...items };
       applySimkl(items, r?.anime ?? []);
     }
+    let { library, libraryAt } = mine;
+    if (goals.some(g => !g.deleted && g.items?.length) && (!library || libraryAt !== snapshot.all)) {
+      const r = await simklApi('/sync/all-items/anime', { token: mine.access });
+      library = simklLibrary(r?.anime ?? []);
+      libraryAt = snapshot.all;
+    }
     if (!active()) return;
-    Object.assign(mine, { items, snapshot, checked: Date.now() });
+    Object.assign(mine, { items, snapshot, library, libraryAt, checked: Date.now() });
     saveSimkl();
     simklNote = '';
     goals.filter(g => !g.deleted && g.source).forEach(creditSimkl);
+    trackLists();
     if (document.querySelector('#log').open) drawLog();
   } catch (e) {
     if (!active()) return;
@@ -154,7 +194,7 @@ function renderSimkl() {
   if (!SIMKL_ID) return;
   const button = (textContent, onclick) => el('button', { type: 'button', textContent, onclick });
   const text = simklNote || (!simkl ? 'Połącz Simkl, żeby ukończone anime zaliczały się same.'
-    : !goals.some(g => !g.deleted && g.source) ? 'Połączono. W postanowieniu wybierz „Zaliczanie: Simkl”.'
+    : !goals.some(wantsSimkl) ? 'Połączono. W postanowieniu wybierz „Zaliczanie: Simkl” albo dodaj listę z tytułami anime.'
     : `Połączono · sprawdzono ${new Date(simkl.checked).toLocaleString('pl-PL', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`);
   const row = el('div', { className: 'row' });
   if (simkl) row.append(button('Sprawdź teraz', () => simklSync(true)), button('Odłącz', () => { disconnectSimkl(); render(); }));

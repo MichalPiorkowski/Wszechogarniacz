@@ -280,3 +280,7 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #tile-list label{display:flex;flex:1;align-items:center;gap:10px;margin:0;padding:8px 0}
 #tile-list input{flex:none}
 #tile-list button{width:42px;padding:8px 0}
+#goal-list .items li{flex-wrap:wrap}
+#goal-list .items small{display:block;opacity:.7}
+#goal-list .items select{width:100%;margin:0 0 6px;padding:6px}
+#goal-list .link-simkl{margin-top:6px;padding:8px 10px;font-size:.85rem}
