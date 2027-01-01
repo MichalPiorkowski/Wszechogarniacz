@@ -36,13 +36,15 @@ function healthName(row, title, ...lines) {
   return b;
 }
 
+// odhaczenie (lub cofnięcie) dzisiejszej dawki; historia z ostatniego roku wystarczy
+function setTaken(m, taken) {
+  const now = health.find(x => x.id === m.id), log = (now.log ?? []).filter(d => d !== plus(0));
+  changeHealth(now, { log: taken ? [...log, plus(0)].sort().slice(-366) : log });
+}
+
 function medItem(m) {
   const li = el('li', { className: takenToday(m) ? 'done' : '' });
-  const check = el('input', { type: 'checkbox', checked: takenToday(m), ariaLabel: `Wzięte dziś: ${m.title}`, onchange: () => {
-    const now = health.find(x => x.id === m.id), log = (now.log ?? []).filter(d => d !== plus(0));
-    // historia z ostatniego roku wystarczy
-    changeHealth(now, { log: check.checked ? [...log, plus(0)].sort().slice(-366) : log });
-  } });
+  const check = el('input', { type: 'checkbox', checked: takenToday(m), ariaLabel: `Wzięte dziś: ${m.title}`, onchange: () => setTaken(m, check.checked) });
   const week = Array.from({ length: 7 }, (_, i) => plus(-i)).filter(d => (m.log ?? []).includes(d)).length;
   li.append(check, healthName(m, m.title, m.note, `Ostatnie 7 dni: ${week} / 7`));
   return li;

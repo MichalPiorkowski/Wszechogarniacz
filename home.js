@@ -102,7 +102,7 @@ function todayItems() {
   const today = plus(0), when = d => d < today ? `po terminie: ${label(d)}` : label(d);
   const tasksNow = tasks.filter(t => !t.deleted && !t.done && inTab(t, 'today'))
     .sort((a, b) => a.due.localeCompare(b.due))
-    .map(t => ({ icon: '✅', module: 'todo', title: t.title, note: when(t.due), late: t.due < today }));
+    .map(t => ({ icon: '✅', module: 'todo', title: t.title, note: when(t.due), late: t.due < today, done: () => setDone(tasks.find(x => x.id === t.id) ?? t, true) }));
   const month = thisMonth();
   const payments = unpaid(month).map(c => ({ title: c.name, date: dueDate(c, month), module: 'budget' })).filter(p => p.date <= plus(3))
     // wydatki specjalne: tydzień przed terminem, a nieodłożone w całości już 30 dni przed
@@ -113,16 +113,22 @@ function todayItems() {
     .map(c => ({ icon: '🎟️', module: 'coupons', title: c.title, note: couponDaysLeft(c) }));
   const verify = goals.filter(g => !g.deleted && isDue(g)).map(g => ({ icon: '🎯', module: 'goals', title: g.title, note: 'do weryfikacji' }));
   const visits = visitsSoon().map(v => ({ icon: '🩺', module: 'health', title: v.title, note: visitWhen(v) }));
-  const meds = medsLeft().map(m => ({ icon: '💊', module: 'health', title: m.title, note: 'do wzięcia' }));
+  const meds = medsLeft().map(m => ({ icon: '💊', module: 'health', title: m.title, note: 'do wzięcia', done: () => setTaken(m, true) }));
   return [visits, meds, tasksNow, payments, ending, verify];
 }
 
 function renderToday() {
   const rows = todayItems().flatMap(group => {
     const links = group.slice(0, TODAY_LIMIT).map(item => {
-      const a = el('a', { href: `#${item.module}`, className: item.late ? 'late-item' : '', onclick: () => { openedFromHome = true; } });
-      a.append(el('span', { textContent: item.icon, ariaHidden: 'true' }), el('b', { textContent: item.title }), el('small', { textContent: item.note }));
-      return a;
+      // zadania i leki można odhaczyć od razu, reszta ma ikonę
+      const row = el('div', { className: item.late ? 'today-row late-item' : 'today-row' });
+      const mark = item.done
+        ? el('input', { type: 'checkbox', ariaLabel: `Zrobione: ${item.title}`, onchange: () => item.done() })
+        : el('span', { textContent: item.icon, ariaHidden: 'true' });
+      const a = el('a', { href: `#${item.module}`, onclick: () => { openedFromHome = true; } });
+      a.append(el('b', { textContent: item.title }), el('small', { textContent: item.note }));
+      row.append(mark, a);
+      return row;
     });
     const more = group.length - links.length;
     if (more > 0) links.push(el('a', { href: `#${group[0].module}`, className: 'more', textContent: `+ jeszcze ${more}`, onclick: () => { openedFromHome = true; } }));
