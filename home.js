@@ -120,13 +120,13 @@ function todayItems() {
 function renderToday() {
   const rows = todayItems().flatMap(group => {
     const links = group.slice(0, TODAY_LIMIT).map(item => {
-      // zadania i leki można odhaczyć od razu, reszta ma ikonę
+      // zadania i leki można odhaczyć od razu; u reszty puste miejsce, żeby ikony były w jednej kolumnie
       const row = el('div', { className: item.late ? 'today-row late-item' : 'today-row' });
       const mark = item.done
         ? el('input', { type: 'checkbox', ariaLabel: `Zrobione: ${item.title}`, onchange: () => item.done() })
-        : el('span', { textContent: item.icon, ariaHidden: 'true' });
+        : el('span', { ariaHidden: 'true' });
       const a = el('a', { href: `#${item.module}`, onclick: () => { openedFromHome = true; } });
-      a.append(el('b', { textContent: item.title }), el('small', { textContent: item.note }));
+      a.append(el('span', { textContent: item.icon, ariaHidden: 'true' }), el('b', { textContent: item.title }), el('small', { textContent: item.note }));
       row.append(mark, a);
       return row;
     });
