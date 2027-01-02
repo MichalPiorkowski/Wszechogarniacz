@@ -9,7 +9,8 @@ let health, healthTab = 'med', measureShown = null, editingHealth = null;
 const persistHealth = () => save('wsz.health', health);
 const healthRows = kind => health.filter(r => !r.deleted && r.kind === kind);
 const takenToday = m => (m.log ?? []).includes(plus(0));
-const medsLeft = () => healthRows('med').filter(m => !takenToday(m)).sort((a, b) => a.title.localeCompare(b.title, 'pl'));
+const medsSorted = () => manualSort('health', healthRows('med').sort((a, b) => a.title.localeCompare(b.title, 'pl')));
+const medsLeft = () => medsSorted().filter(m => !takenToday(m));
 const visitOrder = (a, b) => a.date.localeCompare(b.date) || (a.at_time ?? '').localeCompare(b.at_time ?? '');
 const visitsSoon = () => healthRows('visit').filter(v => v.date >= plus(0) && v.date <= plus(1)).sort(visitOrder);
 const visitWhen = v => [label(v.date), v.at_time].filter(Boolean).join(' ');
@@ -43,7 +44,7 @@ function setTaken(m, taken) {
 }
 
 function medItem(m) {
-  const li = el('li', { className: takenToday(m) ? 'done' : '' });
+  const li = draggable(el('li', { className: takenToday(m) ? 'done' : '' }), m.id);
   const check = el('input', { type: 'checkbox', checked: takenToday(m), ariaLabel: `Wzięte dziś: ${m.title}`, onchange: () => setTaken(m, check.checked) });
   const week = Array.from({ length: 7 }, (_, i) => plus(-i)).filter(d => (m.log ?? []).includes(d)).length;
   li.append(check, healthName(m, m.title, m.note, `Ostatnie 7 dni: ${week} / 7`));
@@ -122,7 +123,9 @@ function renderHealth() {
   const chart = document.querySelector('#health-chart');
   chart.replaceChildren();
 
-  if (healthTab === 'med') list.push(...rows.sort((a, b) => a.title.localeCompare(b.title, 'pl')).map(medItem));
+  if (healthTab === 'med') list.push(...medsSorted().map(medItem));
+  document.querySelector('#health-list').dataset.order = healthTab === 'med' ? 'health' : '';
+  document.querySelector('.reset-order[data-list=health]').classList.toggle('off', healthTab !== 'med');
   if (healthTab === 'visit') {
     const sorted = rows.sort(visitOrder);
     list.push(...sorted.filter(v => v.date >= plus(0)).map(visitItem));

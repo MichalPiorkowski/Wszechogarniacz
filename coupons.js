@@ -52,8 +52,9 @@ function renderCoupons() {
     ? (a, b) => (a.valid_until || '9999').localeCompare(b.valid_until || '9999') || a.title.localeCompare(b.title, 'pl')
     : (a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at));
   document.querySelector('#coupon-empty').hidden = visible.length > 0;
+  manualSort('coupons', visible);
   document.querySelector('#coupon-list').replaceChildren(...visible.map(c => {
-    const li = el('li', { className: endsSoon(c) ? 'soon' : couponTab === 'active' ? '' : 'finished' });
+    const li = draggable(el('li', { className: endsSoon(c) ? 'soon' : couponTab === 'active' ? '' : 'finished' }), c.id);
     const name = el('button', { type: 'button', className: 'name', onclick: () => openCoupon(c) });
     if (endsSoon(c)) name.append(el('b', { className: 'badge', textContent: `⏰ ${couponDaysLeft(c)}` }));
     name.append(el('span', { textContent: c.title }), el('small', { textContent: [c.shop, couponDate(c)].filter(Boolean).join(' · ') }));

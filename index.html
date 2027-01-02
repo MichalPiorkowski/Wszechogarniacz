@@ -36,6 +36,7 @@
 <div id="health-chart"></div>
 <p id="health-empty">Nic tu jeszcze nie ma.</p>
 <ul id="health-list"></ul>
+<button type="button" class="wide reset-order" data-list="health" hidden>↺ Sortowanie automatyczne</button>
 <details id="health-past"><summary></summary><ul></ul></details>
 </section>
 <section id="todo" hidden>
@@ -45,7 +46,8 @@
   <button type="button" id="when"></button>
   <button>Dodaj</button>
 </form>
-<ul id="list"></ul>
+<ul id="list" data-order="tasks"></ul>
+<button type="button" class="wide reset-order" data-list="tasks" hidden>↺ Sortowanie automatyczne</button>
 </section>
 <section id="shopping" hidden>
 <form id="shop-add">
@@ -60,13 +62,15 @@
 <nav id="shop-filter"></nav>
 <p id="shop-empty">Nie ma nic do kupienia.</p>
 <div id="shop-list"></div>
+<button type="button" class="wide reset-order" data-list="shopping" hidden>↺ Sortowanie automatyczne</button>
 <details id="shop-done"><summary></summary><ul></ul><button type="button" class="wide" id="shop-clear">Usuń kupione</button></details>
 </section>
 <section id="stock" hidden>
 <button type="button" id="new-product">+ Dodaj produkt</button>
 <nav id="warehouses"></nav>
 <nav id="categories"></nav>
-<ul id="products"></ul>
+<ul id="products" data-order="stock"></ul>
+<button type="button" class="wide reset-order" data-list="stock" hidden>↺ Sortowanie automatyczne</button>
 </section>
 <section id="budget" hidden>
 <div class="row"><button type="button" id="budget-prev" aria-label="Poprzedni miesiąc">‹</button><b id="budget-month"></b><button type="button" id="budget-next" aria-label="Następny miesiąc">›</button></div>
@@ -99,19 +103,22 @@
 <button type="button" class="wide" id="new-special">+ Dodaj wydatek</button>
 <div id="special-summary" class="card"><span>Do odkładania</span><b></b><small></small></div>
 <p id="special-empty">Nie ma zaplanowanych wydatków.</p>
-<ul id="special-list"></ul>
+<ul id="special-list" data-order="specials"></ul>
+<button type="button" class="wide reset-order" data-list="specials" hidden>↺ Sortowanie automatyczne</button>
 <details id="special-done"><summary>Zapłacone</summary><ul></ul></details>
 </section>
 <section id="coupons" hidden>
 <button type="button" class="wide" id="new-coupon">+ Dodaj kupon</button>
 <nav id="coupon-tabs"></nav>
 <p id="coupon-empty">Nie ma tu żadnych kuponów.</p>
-<ul id="coupon-list"></ul>
+<ul id="coupon-list" data-order="coupons"></ul>
+<button type="button" class="wide reset-order" data-list="coupons" hidden>↺ Sortowanie automatyczne</button>
 </section>
 <section id="goals" hidden>
 <button type="button" class="wide" id="new-goal">+ Dodaj postanowienie</button>
 <nav id="goal-categories"></nav>
-<ul id="goal-list"></ul>
+<ul id="goal-list" data-order="goals"></ul>
+<button type="button" class="wide reset-order" data-list="goals" hidden>↺ Sortowanie automatyczne</button>
 <div id="simkl" hidden></div>
 </section>
 </div>
@@ -295,6 +302,7 @@
 <script src="config.js"></script>
 <script src="stock.js"></script>
 <script src="shopping.js"></script>
+<script src="order.js"></script>
 <script src="health.js"></script>
 <script src="goals.js"></script>
 <script src="simkl.js"></script>

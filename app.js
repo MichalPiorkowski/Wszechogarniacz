@@ -12,6 +12,7 @@ budgetEntries = load('wsz.budgetEntries', []);
 budgetProducts = load('wsz.budgetProducts', []);
 coupons = load('wsz.coupons', []);
 health = load('wsz.health', []);
+orders = load('wsz.orders', []);
 shopping = load('wsz.shopping', []);
 specials = load('wsz.specials', []);
 fitness = load('wsz.fitness', []);
@@ -115,6 +116,7 @@ function change(task, patch) {
 function el(tag, props) { return Object.assign(document.createElement(tag), props); }
 
 function render() {
+  if (drag?.active) return; // odświeżenie nie może przerwać przeciągania
   const open = id => tasks.filter(t => !t.deleted && !t.done && inTab(t, id)).length;
   if (tab === 'later' && !tasks.some(t => !t.deleted && inTab(t, 'later'))) tab = 'week';
   $('#tabs').replaceChildren(...Object.entries(TABS)
@@ -126,8 +128,9 @@ function render() {
     }));
   const visible = tasks.filter(t => !t.deleted && inTab(t, tab))
     .sort((a, b) => a.done - b.done || (a.due || '9999').localeCompare(b.due || '9999') || Date.parse(a.created_at) - Date.parse(b.created_at));
+  manualSort('tasks', visible, t => t.done);
   $('#list').replaceChildren(...visible.map(t => {
-    const li = el('li', { className: t.done ? 'done' : '' });
+    const li = draggable(el('li', { className: t.done ? 'done' : '' }), t.id, t.done);
     const check = el('input', { type: 'checkbox', checked: t.done, ariaLabel: 'Zrobione', onchange: () => setDone(t, check.checked) });
     const backlog = t.bucket === 'backlog';
     const date = el('button', {
@@ -151,6 +154,7 @@ function render() {
   renderCoupons();
   renderSpecials();
   renderPulpit();
+  renderOrderButtons();
   renderHome();
   $('#account').hidden = !key;
   $('#account').textContent = session ? 'Wyloguj' : 'Zaloguj';
@@ -179,6 +183,7 @@ const COLLECTIONS = [
   { table: 'stock', columns: 'id,name,category,warehouse,unit,qty,target,promo_url,promo_price,promo_until,ordered,deleted,created_at,updated_at', get: () => stock, set: v => { stock = v; persistStock(); }, upgrade: upgradeProduct },
   { table: 'shopping', columns: 'id,title,category,shop,qty,unit,done,deleted,created_at,updated_at', get: () => shopping, set: v => { shopping = v; persistShopping(); }, upgrade: i => i },
   { table: 'health', columns: 'id,kind,title,note,date,at_time,value,value2,unit,log,deleted,created_at,updated_at', get: () => health, set: v => { health = v; persistHealth(); }, upgrade: r => r },
+  { table: 'list_order', conflict: 'user_id,id', columns: 'id,ids,deleted,created_at,updated_at', get: () => orders, set: v => { orders = v; persistOrders(); }, upgrade: o => o },
   { table: 'resolutions', columns: 'id,title,category,frequency,check_day,goal_count,progress,source,items,date_from,date_to,checks,deleted,created_at,updated_at', get: () => goals, set: v => { goals = v; persistGoals(); }, upgrade: upgradeGoal },
   { table: 'budget_categories', columns: 'id,kind,group_name,name,position,plan,due_day,deleted,created_at,updated_at', get: () => budgetCategories, set: v => { budgetCategories = v; persistBudgetCategories(); }, upgrade: upgradeBudgetCategory },
   { table: 'budget_entries', columns: 'id,category_id,amount,date,note,receipt,items,deleted,created_at,updated_at', get: () => budgetEntries, set: v => { budgetEntries = v; persistBudgetEntries(); }, upgrade: upgradeBudgetEntry },
@@ -294,6 +299,7 @@ initCoupons();
 initSpecials();
 initPulpit();
 initHome();
+initOrder();
 receiveShare();
 render(); sync();
 if (location.hash === '#pulpit') loadSources();

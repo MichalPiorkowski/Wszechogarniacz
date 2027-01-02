@@ -42,7 +42,7 @@ function paySpecial(s) {
 }
 
 function renderSpecials() {
-  const open = openSpecials().sort((a, b) => a.due.localeCompare(b.due));
+  const open = manualSort('specials', openSpecials().sort((a, b) => a.due.localeCompare(b.due)));
   const summary = document.querySelector('#special-summary');
   summary.hidden = !open.length;
   summary.querySelector('b').textContent = `${money(total(open.map(monthly)))} / mies.`;
@@ -50,7 +50,7 @@ function renderSpecials() {
   document.querySelector('#special-empty').hidden = open.length > 0;
   const done = specials.filter(s => !s.deleted && s.done).sort((a, b) => b.due.localeCompare(a.due));
   const item = s => {
-    const li = el('li', { className: s.done ? 'finished' : specialUrgent(s) ? 'soon' : '' });
+    const li = draggable(el('li', { className: s.done ? 'finished' : specialUrgent(s) ? 'soon' : '' }), s.id);
     const name = el('button', { type: 'button', className: 'name', onclick: () => openSpecial(s) });
     const when = [s.due < plus(0) && !s.done ? `po terminie: ${label(s.due)}` : label(s.due), SPECIAL_REPEATS[s.repeat_every]].filter(Boolean).join(' · ');
     name.append(el('span', { textContent: `${s.title} · ${money(s.amount)}` }), el('small', { textContent: when }));

@@ -284,3 +284,8 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #goal-list .items small{display:block;opacity:.7}
 #goal-list .items select{width:100%;margin:0 0 6px;padding:6px}
 #goal-list .link-simkl{margin-top:6px;padding:8px 10px;font-size:.85rem}
+/* przeciąganie: przytrzymanie nie może zaznaczać tekstu ani otwierać menu */
+[data-order]>li[data-id]{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+[data-order]>li.dragging{outline:2px solid var(--a);box-shadow:0 6px 18px #0008;transform:scale(1.02);position:relative;z-index:1}
+.reset-order{font-size:.85rem;opacity:.8}
+.reset-order.off{display:none}

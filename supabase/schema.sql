@@ -305,3 +305,22 @@ grant select on public.health to service_role;
 drop trigger if exists health_keep_newest on public.health;
 create trigger health_keep_newest before update on public.health
   for each row execute function public.keep_newest();
+
+-- Ręczna kolejność na listach
+create table if not exists public.list_order (
+  id text not null,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  ids jsonb not null default '[]',
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+alter table public.list_order enable row level security;
+drop policy if exists "own list_order" on public.list_order;
+create policy "own list_order" on public.list_order for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.list_order to authenticated;
+drop trigger if exists list_order_keep_newest on public.list_order;
+create trigger list_order_keep_newest before update on public.list_order
+  for each row execute function public.keep_newest();

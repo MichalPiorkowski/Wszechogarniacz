@@ -101,7 +101,9 @@ const TODAY_LIMIT = 5; // tyle pozycji z jednej grupy, resztę zliczamy
 function todayItems() {
   const today = plus(0), when = d => d < today ? `po terminie: ${label(d)}` : label(d);
   const tasksNow = tasks.filter(t => !t.deleted && !t.done && inTab(t, 'today'))
-    .sort((a, b) => a.due.localeCompare(b.due))
+    .sort((a, b) => a.due.localeCompare(b.due));
+  manualSort('tasks', tasksNow);
+  const taskRows = tasksNow
     .map(t => ({ icon: '✅', module: 'todo', title: t.title, note: when(t.due), late: t.due < today, done: () => setDone(tasks.find(x => x.id === t.id) ?? t, true) }));
   const month = thisMonth();
   const payments = unpaid(month).map(c => ({ title: c.name, date: dueDate(c, month), module: 'budget' })).filter(p => p.date <= plus(3))
@@ -114,7 +116,7 @@ function todayItems() {
   const verify = goals.filter(g => !g.deleted && isDue(g)).map(g => ({ icon: '🎯', module: 'goals', title: g.title, note: 'do weryfikacji' }));
   const visits = visitsSoon().map(v => ({ icon: '🩺', module: 'health', title: v.title, note: visitWhen(v) }));
   const meds = medsLeft().map(m => ({ icon: '💊', module: 'health', title: m.title, note: 'do wzięcia', done: () => setTaken(m, true) }));
-  return [visits, meds, tasksNow, payments, ending, verify];
+  return [visits, meds, taskRows, payments, ending, verify];
 }
 
 function renderToday() {

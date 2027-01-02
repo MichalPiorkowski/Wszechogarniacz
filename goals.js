@@ -88,14 +88,21 @@ function simklPicker(g, item) {
   return select;
 }
 
+// kolejność pozycji listy zapisuje się w samym postanowieniu
+function reorderGoalItems(goalId, ids) {
+  const g = goals.find(x => x.id === goalId);
+  if (g) changeGoal(g, { items: ids.map(id => g.items.find(i => i.id === id)).filter(Boolean) });
+}
+
 function listBlock(g) {
   const done = g.items.filter(i => i.done).length, total = g.items.length;
   const box = el('div', { className: 'progress' });
   const details = el('details', { open: openLists.has(g.id) });
   details.ontoggle = () => { openLists[details.open ? 'add' : 'delete'](g.id); };
   const list = el('ul', { className: 'items' });
+  list.dataset.order = `goal:${g.id}`;
   list.append(...g.items.map(item => {
-    const li = el('li', { className: item.done ? 'done' : '' }), label = el('label', {});
+    const li = draggable(el('li', { className: item.done ? 'done' : '' }), item.id), label = el('label', {});
     const check = el('input', { type: 'checkbox', checked: item.done, onchange: () => {
       const now = goals.find(x => x.id === g.id);
       changeGoal(now, { items: now.items.map(x => x.id === item.id ? { ...x, done: check.checked } : x) });
@@ -171,9 +178,10 @@ function renderGoals() {
   const rank = g => isDue(g) ? 0 : nextCheck(g) ? 1 : 2;
   const visible = goals.filter(g => !g.deleted && (goalCategory === 'all' || g.category === goalCategory))
     .sort((a, b) => rank(a) - rank(b) || (nextCheck(a) ?? a.date_to).localeCompare(nextCheck(b) ?? b.date_to));
+  manualSort('goals', visible, rank);
   document.querySelector('#goal-list').replaceChildren(...visible.map(g => {
     const due = isDue(g), next = nextCheck(g), last = g.checks.at(-1);
-    const li = el('li', { className: due ? 'due' : next ? '' : 'finished' });
+    const li = draggable(el('li', { className: due ? 'due' : next ? '' : 'finished' }), g.id, rank(g));
     const name = el('button', { type: 'button', className: 'name', onclick: () => openGoal(g) });
     name.append(el('span', { textContent: g.title }),
       el('small', { textContent: `${GOAL_CATEGORIES[g.category]} · ${FREQUENCIES[g.frequency].name}${g.check_day ? ` (${WEEKDAYS[g.check_day - 1]})` : ''} · ${shortDate(g.date_from)} – ${shortDate(g.date_to)}` }),

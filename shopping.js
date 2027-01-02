@@ -27,7 +27,7 @@ function shopNames() {
 }
 
 function shopRow(item) {
-  const li = el('li', { className: item.done ? 'done' : '' });
+  const li = draggable(el('li', { className: item.done ? 'done' : '' }), item.id, item.done);
   const check = el('input', { type: 'checkbox', checked: item.done, ariaLabel: `Kupione: ${item.title}`, onchange: () => changeShopItem(item, { done: check.checked }) });
   const name = el('button', { type: 'button', className: 'name', onclick: () => openShopItem(item) });
   name.append(el('span', { textContent: item.title }), el('small', { textContent: [item.shop, item.done && SHOP_CATEGORIES[item.category]].filter(Boolean).join(' · ') }));
@@ -55,12 +55,14 @@ function renderShopping() {
   // pozycje bez sklepu można kupić wszędzie, więc widać je przy każdym filtrze
   const visible = all.filter(i => !shopFilter || !i.shop || sameText(i.shop, shopFilter))
     .sort((a, b) => a.title.localeCompare(b.title, 'pl'));
+  manualSort('shopping', visible);
   const open = visible.filter(i => !i.done), bought = visible.filter(i => i.done);
   document.querySelector('#shop-empty').hidden = open.length > 0;
   document.querySelector('#shop-list').replaceChildren(...Object.entries(SHOP_CATEGORIES).flatMap(([id, label]) => {
     const items = open.filter(i => (Object.hasOwn(SHOP_CATEGORIES, i.category) ? i.category : 'other') === id);
     if (!items.length) return [];
     const list = el('ul', {});
+    list.dataset.order = 'shopping';
     list.append(...items.map(shopRow));
     return [el('h2', { textContent: label }), list];
   }));

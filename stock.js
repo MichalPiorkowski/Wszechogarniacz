@@ -56,8 +56,10 @@ function renderStock() {
   }));
   const visible = all.filter(p => (category === 'all' || p.category === category) && (warehouse === 'all' || String(p.warehouse) === warehouse))
     .sort((a, b) => toOrder(b) - toOrder(a) || missing(b) - missing(a) || level(a) - level(b) || a.name.localeCompare(b.name, 'pl'));
+  const group = p => toOrder(p) ? 0 : missing(p) ? 1 : 2;
+  manualSort('stock', visible, group);
   document.querySelector('#products').replaceChildren(...visible.map(p => {
-    const li = el('li', { className: p.ordered ? 'ordered' : missing(p) ? 'missing' : '' });
+    const li = draggable(el('li', { className: p.ordered ? 'ordered' : missing(p) ? 'missing' : '' }), p.id, group(p));
     const name = el('button', { type: 'button', className: 'name', onclick: () => openProduct(p) });
     name.append(el('span', { textContent: p.name }),
       el('small', { textContent: WAREHOUSES[p.warehouse] ?? 'Bez magazynu' }),
