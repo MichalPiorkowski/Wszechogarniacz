@@ -311,3 +311,14 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 #date-cal .grid .today{border-color:var(--a);font-weight:700}
 #date-cal .grid [aria-pressed=true]{background:var(--a);color:#fff}
 #dates li.none{border:0;background:none;opacity:.7}
+#big-list,#big-done ul{margin:0}
+#big li{flex-direction:column;align-items:stretch;margin:0 0 8px;padding:6px 10px;border:1px solid #8886;border-left:4px solid var(--a);border-radius:12px;background:#8882}
+#big li.finished{border-left-color:#8886}
+#big li.day{display:block;border:0;background:none;padding:8px 0 0;font-weight:700}
+#big .name{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;min-width:0}
+#big .name span{overflow-wrap:anywhere}
+#big .verify{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#big .verify a{margin-left:auto;color:var(--a);font-size:.9rem;padding:8px 0}
+#big small{opacity:.7}
+#big-empty{opacity:.7;text-align:center}
+#big-done summary{cursor:pointer;margin:8px 0}

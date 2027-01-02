@@ -346,3 +346,29 @@ grant select, insert, update on public.important_dates to authenticated;
 drop trigger if exists important_dates_keep_newest on public.important_dates;
 create trigger important_dates_keep_newest before update on public.important_dates
   for each row execute function public.keep_newest();
+
+-- Większe zakupy
+create table if not exists public.big_purchases (
+  id uuid primary key,
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  title text not null,
+  price numeric,
+  priority smallint not null default 2,
+  link text,
+  note text,
+  planned boolean not null default false,
+  bought boolean not null default false,
+  bought_at date,
+  bought_price numeric,
+  deleted boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.big_purchases enable row level security;
+drop policy if exists "own big_purchases" on public.big_purchases;
+create policy "own big_purchases" on public.big_purchases for all to authenticated
+  using (auth.uid() = user_id) with check (auth.uid() = user_id);
+grant select, insert, update on public.big_purchases to authenticated;
+drop trigger if exists big_purchases_keep_newest on public.big_purchases;
+create trigger big_purchases_keep_newest before update on public.big_purchases
+  for each row execute function public.keep_newest();

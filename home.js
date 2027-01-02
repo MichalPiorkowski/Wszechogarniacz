@@ -1,4 +1,4 @@
-// Ekran główny z kafelkami i przechodzenie między modułami (adres: #todo, #shopping, #stock, #budget, #specials, #coupons, #goals, #pulpit, #health, #dates).
+// Ekran główny z kafelkami i przechodzenie między modułami (adres: #todo, #shopping, #stock, #budget, #specials, #coupons, #goals, #pulpit, #health, #dates, #big).
 // Nowy moduł = kolejny wpis tutaj i sekcja o tym samym id w index.html.
 const MODULES = {
   pulpit: { name: 'Pulpit', icon: '📊', info: () => pulpitTile() },
@@ -12,6 +12,7 @@ const MODULES = {
     }
   },
   shopping: { name: 'Zakupy', icon: '🛒', info: () => shoppingTile() },
+  big: { name: 'Większe zakupy', icon: '🛍️', info: () => bigTile() },
   stock: {
     name: 'Magazyn', icon: '📦',
     info: () => {

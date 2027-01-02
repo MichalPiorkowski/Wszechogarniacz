@@ -12,6 +12,7 @@ budgetEntries = load('wsz.budgetEntries', []);
 budgetProducts = load('wsz.budgetProducts', []);
 coupons = load('wsz.coupons', []);
 health = load('wsz.health', []);
+purchases = load('wsz.big', []);
 dates = load('wsz.dates', []);
 orders = load('wsz.orders', []);
 shopping = load('wsz.shopping', []);
@@ -155,6 +156,7 @@ function render() {
   renderBudget();
   renderCoupons();
   renderSpecials();
+  renderBig();
   renderPulpit();
   renderOrderButtons();
   renderHome();
@@ -186,6 +188,7 @@ const COLLECTIONS = [
   { table: 'shopping', columns: 'id,title,category,shop,qty,unit,done,deleted,created_at,updated_at', get: () => shopping, set: v => { shopping = v; persistShopping(); }, upgrade: i => i },
   { table: 'health', columns: 'id,kind,title,note,date,at_time,value,value2,unit,log,deleted,created_at,updated_at', get: () => health, set: v => { health = v; persistHealth(); }, upgrade: r => r },
   { table: 'important_dates', columns: 'id,title,kind,date,yearly,note,deleted,created_at,updated_at', get: () => dates, set: v => { dates = v; persistDates(); }, upgrade: r => r },
+  { table: 'big_purchases', columns: 'id,title,price,priority,link,note,planned,bought,bought_at,bought_price,deleted,created_at,updated_at', get: () => purchases, set: v => { purchases = v; persistPurchases(); }, upgrade: r => r },
   { table: 'list_order', conflict: 'user_id,id', columns: 'id,ids,deleted,created_at,updated_at', get: () => orders, set: v => { orders = v; persistOrders(); }, upgrade: o => o },
   { table: 'resolutions', columns: 'id,title,category,frequency,check_day,goal_count,progress,source,items,date_from,date_to,checks,deleted,created_at,updated_at', get: () => goals, set: v => { goals = v; persistGoals(); }, upgrade: upgradeGoal },
   { table: 'budget_categories', columns: 'id,kind,group_name,name,position,plan,due_day,deleted,created_at,updated_at', get: () => budgetCategories, set: v => { budgetCategories = v; persistBudgetCategories(); }, upgrade: upgradeBudgetCategory },
@@ -301,6 +304,7 @@ initBudget();
 initReceipts();
 initCoupons();
 initSpecials();
+initBig();
 initPulpit();
 initHome();
 initOrder();

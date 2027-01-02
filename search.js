@@ -14,6 +14,8 @@ function searchEntries() {
       () => { tab = Object.keys(TABS).find(id => inTab(t, id)) ?? tab; render(); })),
     ...live(shopping).map(i => entry('shopping', '🛒', i.title, [i.done ? 'kupione' : 'do kupienia', i.shop].filter(Boolean).join(' · '), [SHOP_CATEGORIES[i.category]],
       () => openShopItem(i))),
+    ...live(purchases).map(p => entry('big', '🛍️', p.title, p.bought ? 'kupione' : PRIORITIES[p.priority], [p.note],
+      () => openPurchase(p))),
     ...live(stock).map(p => entry('stock', '📦', p.name, `${WAREHOUSES[p.warehouse] ?? 'Bez magazynu'} · ${round(p.qty)} ${p.unit}`, [CATEGORIES[p.category]],
       () => openProduct(p))),
     ...live(budgetEntries).sort((a, b) => b.date.localeCompare(a.date)).map(e => entry('budget', '💰', e.note || categoryName(e.category_id) || 'Wpis',
