@@ -289,3 +289,16 @@ textarea{font:inherit;font-size:.8rem;width:100%;padding:10px;border:1px solid #
 [data-order]>li.dragging{outline:2px solid var(--a);box-shadow:0 6px 18px #0008;transform:scale(1.02);position:relative;z-index:1}
 .reset-order{font-size:.85rem;opacity:.8}
 .reset-order.off{display:none}
+#date-tabs{margin-top:4px}
+#date-list,#date-past ul{margin:0}
+#dates li{margin:0 0 8px;padding:6px 10px;border:1px solid #8886;border-left:4px solid var(--a);border-radius:12px;background:#8882}
+#dates li.soon{border-color:#e5534b;background:#e5534b1f}
+#dates li.finished{border-left-color:#8886}
+#dates li.day{border:0;background:none;padding:8px 0 0;font-weight:700}
+#dates li div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:4px 0}
+#dates .name{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:0;min-width:0}
+#dates li span{overflow-wrap:anywhere}
+#dates small{opacity:.7}
+#date-status:not([hidden]){display:flex;justify-content:space-between;align-items:center;gap:8px}
+#date-empty{opacity:.7;text-align:center}
+#date-past summary{cursor:pointer;margin:8px 0}

@@ -29,6 +29,24 @@
 <div id="shade"></div>
 <nav id="side" aria-label="Moduły" hidden></nav>
 <div id="content">
+<section id="dates" hidden>
+<nav id="date-tabs"></nav>
+<button type="button" class="wide" id="new-date">+ Dodaj datę</button>
+<div id="date-status" class="row" hidden></div>
+<p id="date-empty">Nic tu jeszcze nie ma.</p>
+<ul id="date-list"></ul>
+<details id="date-past"><summary></summary><ul></ul></details>
+<dialog id="date-item">
+  <form method="dialog" id="date-form" class="sheet">
+    <label>Nazwa <input name="title" maxlength="200" autocomplete="off" placeholder="np. Urodziny mamy" required></label>
+    <label>Rodzaj <select name="kind"></select></label>
+    <label>Data <input name="date" type="date" required></label>
+    <label class="check"><input name="yearly" type="checkbox"> Powtarzaj co roku</label>
+    <label>Notatka <input name="note" maxlength="500" autocomplete="off" placeholder="np. pomysł na prezent"></label>
+    <div class="row"><button type="button" id="date-cancel">Anuluj</button><button type="button" id="date-delete">Usuń</button><button>Zapisz</button></div>
+  </form>
+</dialog>
+</section>
 <section id="health" hidden>
 <nav id="health-tabs"></nav>
 <button type="button" class="wide" id="new-health"></button>
@@ -303,6 +321,7 @@
 <script src="stock.js"></script>
 <script src="shopping.js"></script>
 <script src="order.js"></script>
+<script src="dates.js"></script>
 <script src="health.js"></script>
 <script src="goals.js"></script>
 <script src="simkl.js"></script>

@@ -24,6 +24,8 @@ function searchEntries() {
       () => { couponTab = couponState(c); render(); openCoupon(c); })),
     ...live(goals).map(g => entry('goals', '🎯', g.title, GOAL_CATEGORIES[g.category] ?? '', (g.items ?? []).map(i => i.title),
       () => openGoal(g))),
+    ...live(dates).map(d => entry('dates', '📅', d.title, label(nextDate(d)), [d.note, DATE_KINDS[d.kind]?.[1]],
+      () => { dateTab = 'own'; render(); openDate(d); })),
     ...live(health).map(r => entry('health', '❤️', r.title,
       r.kind === 'measure' ? `${measureText(r)} · ${label(r.date)}` : r.kind === 'visit' ? visitWhen(r) : 'lek', [r.note, HEALTH_TABS[r.kind]],
       () => { healthTab = r.kind; if (r.kind === 'measure') measureShown = r.title; render(); openHealth(r.kind, r); }))

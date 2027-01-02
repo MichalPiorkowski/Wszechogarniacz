@@ -12,6 +12,7 @@ budgetEntries = load('wsz.budgetEntries', []);
 budgetProducts = load('wsz.budgetProducts', []);
 coupons = load('wsz.coupons', []);
 health = load('wsz.health', []);
+dates = load('wsz.dates', []);
 orders = load('wsz.orders', []);
 shopping = load('wsz.shopping', []);
 specials = load('wsz.specials', []);
@@ -147,6 +148,7 @@ function render() {
   $('#when').textContent = '📅 ' + label(next.due, next.backlog) + (next.repeat ? ` · 🔁 ${repeatName(next.repeat)}` : '');
   renderStock();
   renderHealth();
+  renderDates();
   renderShopping();
   renderGoals();
   renderSimkl();
@@ -183,6 +185,7 @@ const COLLECTIONS = [
   { table: 'stock', columns: 'id,name,category,warehouse,unit,qty,target,promo_url,promo_price,promo_until,ordered,deleted,created_at,updated_at', get: () => stock, set: v => { stock = v; persistStock(); }, upgrade: upgradeProduct },
   { table: 'shopping', columns: 'id,title,category,shop,qty,unit,done,deleted,created_at,updated_at', get: () => shopping, set: v => { shopping = v; persistShopping(); }, upgrade: i => i },
   { table: 'health', columns: 'id,kind,title,note,date,at_time,value,value2,unit,log,deleted,created_at,updated_at', get: () => health, set: v => { health = v; persistHealth(); }, upgrade: r => r },
+  { table: 'important_dates', columns: 'id,title,kind,date,yearly,note,deleted,created_at,updated_at', get: () => dates, set: v => { dates = v; persistDates(); }, upgrade: r => r },
   { table: 'list_order', conflict: 'user_id,id', columns: 'id,ids,deleted,created_at,updated_at', get: () => orders, set: v => { orders = v; persistOrders(); }, upgrade: o => o },
   { table: 'resolutions', columns: 'id,title,category,frequency,check_day,goal_count,progress,source,items,date_from,date_to,checks,deleted,created_at,updated_at', get: () => goals, set: v => { goals = v; persistGoals(); }, upgrade: upgradeGoal },
   { table: 'budget_categories', columns: 'id,kind,group_name,name,position,plan,due_day,deleted,created_at,updated_at', get: () => budgetCategories, set: v => { budgetCategories = v; persistBudgetCategories(); }, upgrade: upgradeBudgetCategory },
@@ -290,6 +293,7 @@ $('#version').textContent = window.APP_VERSION;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 initStock();
 initHealth();
+initDates();
 initShopping();
 initGoals();
 initSimkl();

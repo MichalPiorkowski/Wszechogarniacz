@@ -1,8 +1,9 @@
-// Ekran główny z kafelkami i przechodzenie między modułami (adres: #todo, #shopping, #stock, #budget, #specials, #coupons, #goals, #pulpit).
+// Ekran główny z kafelkami i przechodzenie między modułami (adres: #todo, #shopping, #stock, #budget, #specials, #coupons, #goals, #pulpit, #health, #dates).
 // Nowy moduł = kolejny wpis tutaj i sekcja o tym samym id w index.html.
 const MODULES = {
   pulpit: { name: 'Pulpit', icon: '📊', info: () => pulpitTile() },
   health: { name: 'Zdrowie', icon: '❤️', info: () => healthTile() },
+  dates: { name: 'Ważne daty', icon: '📅', info: () => datesTile() },
   todo: {
     name: 'To-do', icon: '✅',
     info: () => {
@@ -116,7 +117,7 @@ function todayItems() {
   const verify = goals.filter(g => !g.deleted && isDue(g)).map(g => ({ icon: '🎯', module: 'goals', title: g.title, note: 'do weryfikacji' }));
   const visits = visitsSoon().map(v => ({ icon: '🩺', module: 'health', title: v.title, note: visitWhen(v) }));
   const meds = medsLeft().map(m => ({ icon: '💊', module: 'health', title: m.title, note: 'do wzięcia', done: () => setTaken(m, true) }));
-  return [visits, meds, taskRows, payments, ending, verify];
+  return [datesToday(), visits, meds, taskRows, payments, ending, verify];
 }
 
 function renderToday() {
