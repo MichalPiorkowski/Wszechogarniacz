@@ -1,7 +1,7 @@
 // Ważne daty: własne (urodziny, rocznice), najbliższe mecze FC Barcelony i terminarz LEC.
 // Korzysta z funkcji z app.js, wywoływanych dopiero po ich załadowaniu.
 const DATE_KINDS = { birthday: ['🎂', 'Urodziny'], anniversary: ['💍', 'Rocznica'], other: ['📌', 'Inne'] };
-const DATE_TABS = { own: 'Moje daty', barca: 'Barça', lec: 'LEC' };
+const DATE_TABS = { own: 'Moje daty', barca: 'Barça', lec: 'LEC', cal: '📅' };
 const FEED_MAX_AGE = 60 * 60 * 1000, FEED_RETRY = 5 * 60 * 1000, FEED_SHOWN = 3;
 // nieoficjalne, publiczne źródła (te same, z których korzystają strony ESPN i lolesports.com)
 const BARCA_URL = 'https://site.api.espn.com/apis/site/v2/sports/soccer/all/teams/83/schedule?fixture=true';
@@ -9,6 +9,7 @@ const LEC_URL = 'https://esports-api.lolesports.com/persisted/gw/getSchedule?hl=
 const LEC_KEY = '0TvQnueqKa5mxJntVWt0w4LpLfEkrV1Ta8rQBb9Z'; // klucz strony lolesports.com, nie nasz sekret
 
 let dates, dateTab = 'own', editingDate = null;
+let calMonth = null, calDay = null; // pokazywany miesiąc i wybrany dzień w kalendarzu
 const feeds = { barca: { busy: false, failed: 0 }, lec: { busy: false, failed: 0 } };
 
 const persistDates = () => save('wsz.dates', dates);
@@ -134,22 +135,81 @@ function feedItem(title, ...lines) {
   return li;
 }
 
+// wszystko, co wypada w danym miesiącu: { dzień: [wydarzenia] }
+function monthEvents(y, m) {
+  const days = {};
+  const add = (day, event) => { if (day.startsWith(iso(new Date(y, m, 1)).slice(0, 7))) (days[day] ??= []).push(event); };
+  for (const d of dates.filter(d => !d.deleted)) {
+    const [, month, day] = d.date.split('-').map(Number);
+    // powtarzane co roku pokazujemy od roku wpisanej daty
+    const at = d.yearly ? iso(new Date(y, month - 1, day)) : d.date;
+    if (at >= d.date) add(at, { icon: DATE_KINDS[d.kind]?.[0] ?? '📌', title: d.title, note: d.note, open: () => openDate(dates.find(x => x.id === d.id)) });
+  }
+  for (const v of healthRows('visit')) add(v.date, { icon: '🩺', title: v.title, note: v.at_time, open: () => openHealth('visit', v) });
+  for (const match of feedCache('barca').items) add(matchDay(match.at), { icon: '⚽', title: `${match.home} – ${match.away}`, note: [match.timeKnown && matchTime(match.at), match.league].filter(Boolean).join(' · ') });
+  for (const match of feedCache('lec').items) add(matchDay(match.at), { icon: '🎮', title: match.teams.join(' vs '), note: `${matchTime(match.at)} · LEC` });
+  return days;
+}
+
+// rysuje siatkę miesiąca, zwraca listę wydarzeń wybranego dnia
+function drawCalendar(box) {
+  calDay ??= plus(0);
+  calMonth ??= parse(calDay);
+  const y = calMonth.getFullYear(), m = calMonth.getMonth(), events = monthEvents(y, m);
+  const step = n => () => {
+    calMonth = new Date(y, m + n, 1);
+    calDay = iso(calMonth).slice(0, 7) === plus(0).slice(0, 7) ? plus(0) : iso(calMonth);
+    render();
+  };
+  const head = el('div', { className: 'head' });
+  head.append(el('button', { type: 'button', textContent: '‹', ariaLabel: 'Poprzedni miesiąc', onclick: step(-1) }),
+    el('b', { textContent: calMonth.toLocaleDateString('pl-PL', { month: 'long', year: 'numeric' }) }),
+    el('button', { type: 'button', textContent: '›', ariaLabel: 'Następny miesiąc', onclick: step(1) }));
+  const grid = el('div', { className: 'grid' });
+  grid.append(...['pn', 'wt', 'śr', 'cz', 'pt', 'so', 'nd'].map(d => el('small', { textContent: d })));
+  for (let i = (new Date(y, m, 1).getDay() + 6) % 7; i > 0; i--) grid.append(el('span', {}));
+  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+    const day = iso(new Date(y, m, d)), found = events[day] ?? [];
+    const b = el('button', { type: 'button', className: day === plus(0) ? 'today' : '', ariaLabel: `${d}, wydarzeń: ${found.length}`, onclick: () => { calDay = day; render(); } });
+    b.append(el('span', { textContent: d }), el('small', { textContent: [...new Set(found.map(e => e.icon))].slice(0, 2).join('') }));
+    b.setAttribute('aria-pressed', day === calDay);
+    grid.append(b);
+  }
+  box.replaceChildren(head, grid);
+
+  const chosen = events[calDay] ?? [];
+  return [el('li', { className: 'day', textContent: parse(calDay).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }) }),
+    ...(chosen.length ? chosen.map(e => {
+      if (!e.open) return feedItem(`${e.icon} ${e.title}`, e.note);
+      const li = el('li', {}), b = el('button', { type: 'button', className: 'name', onclick: e.open });
+      b.append(el('span', { textContent: `${e.icon} ${e.title}` }), ...(e.note ? [el('small', { textContent: e.note })] : []));
+      li.append(b);
+      return li;
+    }) : [el('li', { className: 'none', textContent: 'Brak wydarzeń.' })])];
+}
+
 function renderDates() {
   document.querySelector('#date-tabs').replaceChildren(...Object.entries(DATE_TABS).map(([id, name]) => {
     const b = el('button', { type: 'button', textContent: name, onclick: () => { dateTab = id; render(); } });
     b.setAttribute('aria-pressed', dateTab === id);
+    if (id === 'cal') b.ariaLabel = 'Kalendarz';
     return b;
   }));
-  const own = dateTab === 'own', list = [], past = [];
+  const own = dateTab === 'own', cal = dateTab === 'cal', list = [], past = [];
+  const calendar = document.querySelector('#date-cal');
+  calendar.hidden = !cal;
+  if (!cal) calendar.replaceChildren();
   const empty = document.querySelector('#date-empty'), status = document.querySelector('#date-status');
-  document.querySelector('#new-date').hidden = !own;
-  status.hidden = own;
+  document.querySelector('#new-date').hidden = !own && !cal;
+  status.hidden = own || cal;
 
   if (own) {
     list.push(...upcomingDates().map(ownDateItem));
     past.push(...dates.filter(d => !d.deleted && !d.yearly && d.date < plus(0)).sort((a, b) => b.date.localeCompare(a.date))
       .map(d => ownDateItem({ ...d, next: d.date })));
     empty.textContent = 'Nic tu jeszcze nie ma.';
+  } else if (cal) {
+    list.push(...drawCalendar(calendar));
   } else {
     if (dateTab === 'barca') list.push(...barcaNext().map(m => feedItem(`${m.home} – ${m.away}`,
       `${matchDate(m.at)}, ${m.timeKnown ? matchTime(m.at) : 'godzina nieustalona'}`, m.league)));
@@ -171,7 +231,10 @@ function renderDates() {
   box.querySelector('summary').textContent = `Minione (${past.length})`;
   box.querySelector('ul').replaceChildren(...past);
   // LEC pobieramy dopiero po wejściu w zakładkę
-  if (!own && currentModule() === 'dates') loadFeed(dateTab);
+  if (currentModule() === 'dates') {
+    if (cal) { loadFeed('barca'); loadFeed('lec'); }
+    else if (!own) loadFeed(dateTab);
+  }
 }
 
 function openDate(row) {
@@ -179,7 +242,8 @@ function openDate(row) {
   const f = document.querySelector('#date-form').elements;
   f.title.value = row?.title ?? '';
   f.kind.value = row?.kind ?? 'birthday';
-  f.date.value = row?.date ?? plus(0);
+  // nowa data z kalendarza dostaje wybrany dzień
+  f.date.value = row?.date ?? (dateTab === 'cal' && calDay ? calDay : plus(0));
   f.yearly.checked = row?.yearly ?? true;
   f.note.value = row?.note ?? '';
   document.querySelector('#date-delete').hidden = !row;
